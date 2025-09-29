@@ -61,22 +61,20 @@ flip-match/
 
 ├─ public/
 
-│  └─ favicon.svg
+│    └─ favicon.svg
 
 ├─ src/
 
-│  ├─ main.tsx
+│    ├─ main.tsx
 
-│  ├─ App.tsx
+│    ├─ App.tsx
 
-│  └─ styles.css
+│    └─ styles.css
 
 └─ hw2/
 
    └─ chat-history/
-   
       └─ PLACEHOLDER.md
-
 
 
 ------------------------------------------------------

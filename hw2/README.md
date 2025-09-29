@@ -50,31 +50,20 @@ App
 
 
 flip-match/
-
 ├─ index.html
-
 ├─ package.json
-
 ├─ tsconfig.json
-
 ├─ vite.config.ts
-
 ├─ public/
-
-│    └─ favicon.svg
-
+│ └─ favicon.svg
 ├─ src/
-
-│    ├─ main.tsx
-
-│    ├─ App.tsx
-
-│    └─ styles.css
-
+│ ├─ main.tsx
+│ ├─ App.tsx
+│ └─ styles.css
 └─ hw2/
+└─ chat-history/
+└─ PLACEHOLDER.md
 
-   └─ chat-history/
-      └─ PLACEHOLDER.md
 
 
 ------------------------------------------------------

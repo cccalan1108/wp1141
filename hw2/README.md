@@ -72,12 +72,16 @@ flip-match/
 ### 方法一：開發模式
 
 bash
+
 npm install
+
 npm run dev
+
 
 ### 方法二：打包與預覽
 
 npm run build
+
 npm run preview
 
 打開瀏覽器前往顯示網址（通常是 http://localhost:5173）。

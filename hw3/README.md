@@ -5,7 +5,7 @@
 
 ⚙️ 安裝與執行
 ```bash
-npm i
+npm install
 npm run dev
 ```
 

@@ -1,12 +1,12 @@
 📊 Quant Stock Picker 專案說明
 
-此專案是一個以 Spreadsheet（.csv） 為資料來源所構建的 純前端單頁應用（SPA），流程包含：
-
-瀏覽 → 選取個股 → 暫存（staging） → 最終送出。
+Quant Stock Picker 是一個以 股票量化選股 為主題的 前端單頁式應用。
+系統以 .csv 格式的股票資料為基礎，提供使用者從瀏覽 → 篩選 → 暫存（staging）→ 最終提交（final submission）的一整套互動流程。
+此專案完全以 React + TypeScript 實作，結合 Material UI 介面框架，並以 Vite 作為開發伺服器與建構工具。
 
 --------------------------------------------------------------------------
 ⚙️ 安裝與執行
-
+安裝、啟動開發伺服器
 ```bash
 npm install
 npm run dev
@@ -15,42 +15,124 @@ npm run dev
 執行後可於瀏覽器開啟 http://localhost:5173 進行測試。
 
 --------------------------------------------------------------------------
-📁 資料設定
+📁 資料來源與設定
 
-原始資料放於 src/public/data/stocks.csv，
+＃原始資料位置
+股票清單檔案： src/public/data/stocks.csv，
 
-程式同時支援以 Vite 匯入 或 fetch 載入資料，
+＃載入方式：
+系統支援兩種資料載入機制：
+Vite 直接匯入 (?raw) — 在編譯階段以模組形式載入 CSV。
+Fetch 請求載入 — 在執行階段從 /data/ 路徑以 HTTP 方式取得。
+若主要路徑讀取失敗，系統會自動嘗試多路徑讀取策略：
+```bash
+/data/* → /public/data/* → /src/public/data/*
+```
 
-並自動嘗試多路徑讀取（/data/*, /public/data/*, /src/public/data/*）。
+＃資料處理邏輯：
+資料載入後，會經過：
+- 數值型別轉換（如 PE, PB, ROE 等欄位）
+- 欄位標準化（z-score 正規化）
+- 綜合評分（enrichScores() 根據自訂權重計算）
+
+--------------------------------------------------------------------------
+🧩 系統架構與技術棧
+```
+| 模組分類             | 技術 / 檔案                                                 | 功能描述                                                 |
+| :--------------- | :------------------------------------------------------ | :--------------------------------------------------- |
+| **UI Framework** | Material UI                                             | 提供元件庫與響應式設計                                          |
+| **Routing**      | React Router DOM                                        | 處理頁面導覽與路由切換                                          |
+| **狀態管理**         | `context/AppStateContext.tsx`                           | 全域管理 `items`、`filters`、`stage`、`finalSubmission` 等狀態 |
+| **資料層**          | `hooks/useCsvData.ts`                                   | 控制 CSV 載入、轉換與 `enrichScores` 處理                      |
+| **搜尋與篩選模組**      | `components/FilterBar.tsx`                              | 提供搜尋框、條件篩選與排序功能                                      |
+| **評分模組**         | `utils/scoring.ts`                                      | 實作 `z-score` 標準化與綜合評分邏輯                              |
+| **主要頁面**         | `pages/Browse.tsx`、`Detail.tsx`、`Stage.tsx`、`Final.tsx` | 分別對應四個互動階段的功能                                        |
+```
+
+--------------------------------------------------------------------------
+🧠 功能與操作流程
+1️⃣ Browse（瀏覽階段）
+顯示所有股票清單與基本財務指標。
+提供搜尋、排序、條件篩選（如 PE、ROE、股價波動度等）。
+點擊任一股票可進入詳細資訊頁。
+
+2️⃣ Detail（詳情頁）
+顯示個股的完整數據與綜合分數。
+提供「加入暫存」功能，可設定預計配置權重（weight）。
+
+3️⃣ Stage（暫存階段）
+顯示使用者暫時挑選的個股清單與對應權重。
+可調整配置比例、刪除項目或重新排序。
+資料以陣列形式儲存在全域狀態中：
+```
+stage = [{ symbol: "TSMC", weight: 0.25 }, { symbol: "AAPL", weight: 0.15 }]
+```
+
+4️⃣ Final（最終提交階段）
+確認最終選股結果並進行輸出。
+會自動生成 portfolio.csv 並記錄提交內容於 finalSubmission 狀態中。
+可重新導出或回到前一階段進行修改。
+
+--------------------------------------------------------------------------
+🗃️ 狀態流說明
+
 
 
 --------------------------------------------------------------------------
-🧩 系統架構
+💾 結果輸出格式
 
-UI 框架：Material UI
+暫存區 (Staging)：
+陣列格式：
+```
+[{ symbol: "TSMC", weight: 0.3 }, { symbol: "AAPL", weight: 0.2 }]
+```
 
-路由管理：React Router DOM
+最終提交 (Final)：
+最終提交（Final）階段會輸出 portfolio.csv，並將送出記錄存入、同時更新 finalSubmission。
+```
+symbol,weight,score
+TSMC,0.3,0.87
+AAPL,0.2,0.82
+```
 
-狀態管理：context/AppStateContext.tsx（負責 items、filters、stage、finalSubmission）
-
-資料處理層：hooks/useCsvData.ts（Vite ?raw 匯入 + fetch 備援、轉換數值、enrichScores）
-
-決策輔助模組：
-
-components/FilterBar.tsx：搜尋、篩選與排序
-
-utils/scoring.ts：z-score 與綜合評分邏輯
-
-主要頁面：Browse / Detail / Stage / Final
+--------------------------------------------------------------------------
+🧾 專案結構摘要
+```
+src/
+├── components/
+│   ├── FilterBar.tsx
+│   └── StockCard.tsx
+├── context/
+│   └── AppStateContext.tsx
+├── hooks/
+│   └── useCsvData.ts
+├── pages/
+│   ├── Browse.tsx
+│   ├── Detail.tsx
+│   ├── Stage.tsx
+│   └── Final.tsx
+├── utils/
+│   └── scoring.ts
+└── public/
+    └── data/
+        └── stocks.csv
+```
 
 
 --------------------------------------------------------------------------
-💾 結果輸出
+🧩 技術要點
+- React + TypeScript 開發，具良好型別檢查與模組化結構。
+- 全端無伺服器依賴，純前端可部署至 GitHub Pages 或 Netlify。
+- Context-based 狀態管理，取代 Redux，輕量又具可維護性。
+- 支援 CSV 資料自動轉換與標準化。
+- Material UI 提供一致的視覺設計與交互體驗。
 
-暫存區（Staging）以陣列記錄：[{ symbol, weight }...]
-
-最終提交（Final）階段會輸出 portfolio.csv，並將送出記錄存入 finalSubmission。
-
+--------------------------------------------------------------------------
+📈 未來改進方向
+- 支援多權重策略（Momentum / Value / Growth）
+- 新增用戶偏好儲存（LocalStorage）
+- 增加圖表視覺化（ECharts / Chart.js）
+- API 實時股價更新（整合 Yahoo Finance API）
 
 --------------------------------------------------------------------------
 資料放置

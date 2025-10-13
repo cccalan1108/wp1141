@@ -1,8 +1,9 @@
 📊 Quant Stock Picker 專案說明
 
-Quant Stock Picker 是一個以 股票量化選股 為主題的 前端單頁式應用。
-系統以 .csv 格式的股票資料為基礎，提供使用者從瀏覽 → 篩選 → 暫存（staging）→ 最終提交（final submission）的一整套互動流程。
-此專案完全以 React + TypeScript 實作，結合 Material UI 介面框架，並以 Vite 作為開發伺服器與建構工具。
+Quant Stock Picker 是一個以 股票量化選股（Quantitative Stock Picking） 為核心的前端單頁式應用（SPA）。
+使用者可從 .csv 格式的股票資料中進行篩選、瀏覽、權重分配與最終投組提交。
+本系統以 React + TypeScript 開發，搭配 Material UI 打造現代化介面，
+並使用 Vite 作為開發與建構工具，提供快速的前端開發體驗。
 
 --------------------------------------------------------------------------
 ⚙️ 安裝與執行

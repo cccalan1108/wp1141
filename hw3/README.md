@@ -17,10 +17,10 @@ npm run dev
 --------------------------------------------------------------------------
 📁 資料來源與設定
 
-＃原始資料位置
+- 原始資料位置
 股票清單檔案： src/public/data/stocks.csv，
 
-＃載入方式：
+- 載入方式：
 系統支援兩種資料載入機制：
 Vite 直接匯入 (?raw) — 在編譯階段以模組形式載入 CSV。
 Fetch 請求載入 — 在執行階段從 /data/ 路徑以 HTTP 方式取得。
@@ -29,7 +29,7 @@ Fetch 請求載入 — 在執行階段從 /data/ 路徑以 HTTP 方式取得。
 /data/* → /public/data/* → /src/public/data/*
 ```
 
-＃資料處理邏輯：
+- 資料處理邏輯：
 資料載入後，會經過：
 - 數值型別轉換（如 PE, PB, ROE 等欄位）
 - 欄位標準化（z-score 正規化）
@@ -37,7 +37,7 @@ Fetch 請求載入 — 在執行階段從 /data/ 路徑以 HTTP 方式取得。
 
 --------------------------------------------------------------------------
 🧩 系統架構與技術棧
-```
+
 | 模組分類             | 技術 / 檔案                                                 | 功能描述                                                 |
 | :--------------- | :------------------------------------------------------ | :--------------------------------------------------- |
 | **UI Framework** | Material UI                                             | 提供元件庫與響應式設計                                          |
@@ -47,10 +47,11 @@ Fetch 請求載入 — 在執行階段從 /data/ 路徑以 HTTP 方式取得。
 | **搜尋與篩選模組**      | `components/FilterBar.tsx`                              | 提供搜尋框、條件篩選與排序功能                                      |
 | **評分模組**         | `utils/scoring.ts`                                      | 實作 `z-score` 標準化與綜合評分邏輯                              |
 | **主要頁面**         | `pages/Browse.tsx`、`Detail.tsx`、`Stage.tsx`、`Final.tsx` | 分別對應四個互動階段的功能                                        |
-```
+
 
 --------------------------------------------------------------------------
 🧠 功能與操作流程
+
 1️⃣ Browse（瀏覽階段）
 顯示所有股票清單與基本財務指標。
 提供搜尋、排序、條件篩選（如 PE、ROE、股價波動度等）。
@@ -76,9 +77,30 @@ stage = [{ symbol: "TSMC", weight: 0.25 }, { symbol: "AAPL", weight: 0.15 }]
 --------------------------------------------------------------------------
 🗃️ 狀態流說明
 
+| 狀態名稱            | 說明                                    |
+| ----------------- | ---------------------------------------|
+| `items`           | 全部股票資料（載入並 enrichScores 後的清單）  |
+| `filters`         | 篩選與排序條件（例如依產業別、報酬率排序）       |
+| `stage`           | 暫存區股票陣列（symbol + weight）          |
+| `finalSubmission` | 使用者送出後的最終結果                      |
 
+Context 會提供各頁面以 Hook (useContext(AppStateContext)) 的形式讀取與更新。
 
 --------------------------------------------------------------------------
+📊 決策輔助模組說明
+
+- FilterBar.tsx
+負責顯示搜尋列、篩選按鈕、排序下拉選單。
+與 Context 整合後能即時更新畫面顯示。
+
+- scoring.ts
+提供 calcZScore() 與 calcCompositeScore() 兩個核心函式。
+透過 z-score 對不同財務指標進行標準化後，依加權比例加總成最終綜合評分。
+支援自訂權重設定，方便延伸為多策略版本。
+
+--------------------------------------------------------------------------
+
+
 💾 結果輸出格式
 
 暫存區 (Staging)：
@@ -134,18 +156,4 @@ src/
 - 增加圖表視覺化（ECharts / Chart.js）
 - API 實時股價更新（整合 Yahoo Finance API）
 
---------------------------------------------------------------------------
-資料放置
-原始 CSV 置於：`src/public/data/stocks.csv`。
-程式同時支援以Vite 匯入與fetch兩種方式載入，並嘗試 `/data/*`、`/public/data/*`、`/src/public/data/*` 多路徑讀取
 
-架構說明
-UI：Material UI；route：react-router-dom
-狀態管理：`context/AppStateContext.tsx`（items / filters / stage / finalSubmission）
-資料層：`hooks/useCsvData.ts`（Vite ?raw 匯入 + fetch 後援；載入 + 轉數值 + enrichScores）
-決策輔助：`components/FilterBar.tsx`（搜尋/篩選/排序）、`utils/scoring.ts`（z-score、綜合分數）
-四頁：`pages/Browse|Detail|Stage|Final.tsx`
-
-Staging / Final
-Staging：`stage[] = [{ symbol, weight }...]`。
-Final：輸出 `portfolio.csv` 並記錄 `finalSubmission`

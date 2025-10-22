@@ -1,0 +1,105 @@
+**User:**
+我有一份作業 (HW\#4) 需要你的協助。請先閱讀所有需求，我需要你一步一步教我怎麼做。
+
+**Cursor:**
+好的，我已經詳細閱讀了這份全端專案的需求。這是一個很棒的專案！
+
+我們的第一步是【專案初始化】。
+請在你的電腦上建立一個主資料夾，例如 `cafemap`，並在裡面建立 `frontend` 和 `backend` 兩個子資料夾。
+
+然後，在 `cafemap` 根目錄中，執行 `git init` 來初始化 Git。
+
+**User:**
+完成。進入下一步驟。
+
+**Cursor:**
+好的。請 `cd backend` 進入後端資料夾。
+
+1.  執行 `npm init -y`
+2.  執行 `npm install express cors dotenv`
+3.  執行 `npm install -D nodemon`
+4.  建立 `server.js` 檔案，並貼上以下 Express 伺服器基礎程式碼：
+    ```javascript
+    require('dotenv').config();
+    const express = require('express');
+    const app = express();
+    // ... (server setup code) ...
+    app.listen(3000, () => console.log('Server running on port 3000'));
+    ```
+5.  在 `package.json` 的 `scripts` 中加入 `"dev": "nodemon server.js"`。
+6.  建立 `.env` 和 `.env.example` 檔案。
+7.  最後，執行 `npm run dev` 啟動伺服器。
+
+**User:**
+完成。進入下一步驟
+
+**Cursor:**
+太好了。
+
+1.  安裝 Prisma: `npm install -D prisma` 和 `npm install @prisma/client`
+2.  初始化 Prisma: `npx prisma init`
+3.  請將 `prisma/schema.prisma` 的內容替換為這個 (包含 `User` 和 `Cafe` 模型)：
+    ```prisma
+    // ...
+    model User {
+      id        Int      @id @default(autoincrement())
+      email     String   @unique
+      password  String
+      cafes     Cafe[]
+    }
+
+    model Cafe {
+      id          Int      @id @default(autoincrement())
+      title       String
+      address     String
+      latitude    Float
+      longitude   Float
+      author      User     @relation(fields: [authorId], references: [id])
+      authorId    Int
+      // ...
+    }
+    ```
+4.  執行資料庫遷移：`npx prisma migrate dev --name init`
+
+**User:**
+`dev.db` 檔案出現了。繼續。
+
+**Cursor:**
+... (教學 `api/auth.js` 和 `api/cafes.js` 的 CRUD 路由, 以及 `middleware/authenticateToken.js` 的程式碼) ...
+
+**User:**
+後端 API 全部完成，進入下一步驟。
+
+**Cursor:**
+進度很棒。
+
+1.  `cd ../frontend`
+2.  `npm create vite@latest . -- --template react-ts`
+3.  `npm install`
+4.  `npm install axios react-router-dom`
+5.  `npm install @vis.gl/react-google-maps`
+
+**User:**
+... (詢問如何申請 Google Maps API 金鑰) ...
+... (完成申請，並將金鑰填入 `frontend/.env`) ...
+
+我把 `App.tsx` 換成你給的地圖程式碼了，但 `http://localhost:5173` 顯示一片空白。
+
+**Cursor:**
+我明白了。如果沒有 JS 錯誤，那 100% 是 CSS 問題。地圖元件被渲染了，但它的大小是 0x0。
+請打開 `src/index.css`，並貼上以下程式碼，確保 `html`, `body`, 和 `#root` 都有 100% 的高度：
+
+```css
+html, body, #root {
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+}
+```
+
+**User:**
+都已成功
+
+**Cursor:**
+您的網站將會擁有一個專業的首頁，以及一個資料完全正確的地圖頁面，100% 滿足您的需求。

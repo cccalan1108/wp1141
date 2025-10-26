@@ -46,7 +46,7 @@ npx prisma migrate dev
 
 # 啟動後端開發伺服器 (運行在 http://localhost:3000)
 npm run dev
-
+```
 
 ### 前端啟動
 ```bash
@@ -58,30 +58,34 @@ npm install
 
 # 啟動前端開發伺服器 (運行在 http://localhost:5173)
 npm run dev
-
+```
 
 ### API 端點
 ### 註冊新使用者
 ```bash
 curl -X POST -H "Content-Type: application/json" -d "{\"email\":\"newuser@example.com\", \"password\":\"password123\"}" http://localhost:3000/api/auth/register
-
+```
 
 ### 登入並取得 Token
 ```bash
 curl -X POST -H "Content-Type: application/json" -d "{\"email\":\"newuser@example.com\", \"password\":\"password123\"}" http://localhost:3000/api/auth/login
+```
 
 ### 新增一個地點
 ```bash
 # 將 YOUR_TOKEN_HERE 換成從登入 API 取得的 token
 TOKEN="YOUR_TOKEN_HERE"
 curl -X POST -H "Content-Type: application/json" -H "Authorization: Bearer $TOKEN" -d "{\"title\":\"CURL 測試咖啡廳\", \"address\":\"測試地址 123 號\", \"latitude\":25.04, \"longitude\":121.55}" http://localhost:3000/api/cafes
+```
 
 ### 取得所有地點
 ```bash
 curl http://localhost:3000/api/cafes
+```
 
 ### 刪除一個地點 (需附帶 Token 且為本人)
 ```bash
 # 請將 YOUR_TOKEN_HERE 換成您的 token，並將 1 換成您想刪除的地點 ID
 TOKEN="YOUR_TOKEN_HERE"
 curl -X DELETE -H "Authorization: Bearer $TOKEN" http://localhost:3000/api/cafes/1
+```

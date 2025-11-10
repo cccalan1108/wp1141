@@ -58,82 +58,84 @@ export const authOptions: NextAuthOptions = {
 
 const handler = NextAuth(authOptions);
 
-// Helper function to create compatible req/res objects
-function createNextAuthCompatible(req: Request, params: { nextauth: string[] }) {
-  const url = new URL(req.url);
-  const nextauth = params.nextauth || [];
-  
-  // Create query object - NextAuth expects this format
-  const query: Record<string, string | string[]> = {
-    nextauth: Array.isArray(nextauth) && nextauth.length > 0 ? nextauth : [],
-  };
-  
-  // Add URL search params
-  url.searchParams.forEach((value, key) => {
-    query[key] = value;
-  });
-  
-  // Create compatible request object
-  const compatibleReq: any = Object.create(req);
-  compatibleReq.query = query;
-  compatibleReq.url = req.url;
-  compatibleReq.method = req.method;
-  compatibleReq.headers = req.headers;
-  
-  // Create compatible response object
-  let response: Response | null = null;
-  const compatibleRes: any = {
-    status: (code: number) => ({
-      json: (data: any) => {
-        response = new Response(JSON.stringify(data), {
-          status: code,
-          headers: { 'Content-Type': 'application/json' },
-        });
-        return response;
-      },
-      send: (data: any) => {
-        response = new Response(data, { status: code });
-        return response;
-      },
-      redirect: (url: string) => {
-        response = Response.redirect(url, code);
-        return response;
-      },
-      setHeader: () => {},
-      end: () => {
-        response = new Response(null, { status: code });
-        return response;
-      },
-    }),
-    json: (data: any) => {
-      response = new Response(JSON.stringify(data), {
-        headers: { 'Content-Type': 'application/json' },
-      });
-      return response;
-    },
-    send: (data: any) => {
-      response = new Response(data);
-      return response;
-    },
-    redirect: (url: string) => {
-      response = Response.redirect(url);
-      return response;
-    },
-    setHeader: () => {},
-  };
-  
-  return { compatibleReq, compatibleRes, getResponse: () => response };
-}
-
 export async function GET(
   req: Request,
   context: { params: Promise<{ nextauth: string[] }> }
 ) {
   const params = await context.params;
-  const { compatibleReq, compatibleRes, getResponse } = createNextAuthCompatible(req, params);
+  const nextauth = params.nextauth || [];
   
-  const result = await handler(compatibleReq, compatibleRes);
-  return result || getResponse() || new Response(null, { status: 500 });
+  // Build query object that NextAuth expects
+  const url = new URL(req.url);
+  const query: any = {};
+  
+  // Set nextauth as array - this is critical
+  query.nextauth = Array.isArray(nextauth) ? nextauth : [];
+  
+  // Add other query params from URL
+  url.searchParams.forEach((value, key) => {
+    query[key] = value;
+  });
+  
+  // Create a mock request object with query property
+  const mockReq = {
+    ...req,
+    query,
+    url: req.url,
+    method: req.method,
+    headers: req.headers,
+    body: req.body,
+  } as any;
+  
+  // Create a mock response object
+  let finalResponse: Response | null = null;
+  const mockRes: any = {
+    status: (code: number) => ({
+      json: (data: any) => {
+        finalResponse = new Response(JSON.stringify(data), {
+          status: code,
+          headers: { 'Content-Type': 'application/json' },
+        });
+        return finalResponse;
+      },
+      send: (data: any) => {
+        finalResponse = new Response(data, { status: code });
+        return finalResponse;
+      },
+      redirect: (redirectUrl: string) => {
+        finalResponse = Response.redirect(redirectUrl, code);
+        return finalResponse;
+      },
+      setHeader: () => {},
+      end: () => {
+        finalResponse = new Response(null, { status: code });
+        return finalResponse;
+      },
+    }),
+    json: (data: any) => {
+      finalResponse = new Response(JSON.stringify(data), {
+        headers: { 'Content-Type': 'application/json' },
+      });
+      return finalResponse;
+    },
+    send: (data: any) => {
+      finalResponse = new Response(data);
+      return finalResponse;
+    },
+    redirect: (redirectUrl: string) => {
+      finalResponse = Response.redirect(redirectUrl);
+      return finalResponse;
+    },
+    setHeader: () => {},
+  };
+  
+  try {
+    const result = await handler(mockReq, mockRes);
+    return result || finalResponse || new Response(null, { status: 500 });
+  } catch (error) {
+    console.error('NextAuth handler error:', error);
+    return finalResponse || new Response(JSON.stringify({ error: 'Internal server error' }), { status: 500 });
+  }
 }
 
 export async function POST(
@@ -141,8 +143,77 @@ export async function POST(
   context: { params: Promise<{ nextauth: string[] }> }
 ) {
   const params = await context.params;
-  const { compatibleReq, compatibleRes, getResponse } = createNextAuthCompatible(req, params);
+  const nextauth = params.nextauth || [];
   
-  const result = await handler(compatibleReq, compatibleRes);
-  return result || getResponse() || new Response(null, { status: 500 });
+  // Build query object that NextAuth expects
+  const url = new URL(req.url);
+  const query: any = {};
+  
+  // Set nextauth as array - this is critical
+  query.nextauth = Array.isArray(nextauth) ? nextauth : [];
+  
+  // Add other query params from URL
+  url.searchParams.forEach((value, key) => {
+    query[key] = value;
+  });
+  
+  // Create a mock request object with query property
+  const mockReq = {
+    ...req,
+    query,
+    url: req.url,
+    method: req.method,
+    headers: req.headers,
+    body: req.body,
+  } as any;
+  
+  // Create a mock response object
+  let finalResponse: Response | null = null;
+  const mockRes: any = {
+    status: (code: number) => ({
+      json: (data: any) => {
+        finalResponse = new Response(JSON.stringify(data), {
+          status: code,
+          headers: { 'Content-Type': 'application/json' },
+        });
+        return finalResponse;
+      },
+      send: (data: any) => {
+        finalResponse = new Response(data, { status: code });
+        return finalResponse;
+      },
+      redirect: (redirectUrl: string) => {
+        finalResponse = Response.redirect(redirectUrl, code);
+        return finalResponse;
+      },
+      setHeader: () => {},
+      end: () => {
+        finalResponse = new Response(null, { status: code });
+        return finalResponse;
+      },
+    }),
+    json: (data: any) => {
+      finalResponse = new Response(JSON.stringify(data), {
+        headers: { 'Content-Type': 'application/json' },
+      });
+      return finalResponse;
+    },
+    send: (data: any) => {
+      finalResponse = new Response(data);
+      return finalResponse;
+    },
+    redirect: (redirectUrl: string) => {
+      finalResponse = Response.redirect(redirectUrl);
+      return finalResponse;
+    },
+    setHeader: () => {},
+  };
+  
+  try {
+    const result = await handler(mockReq, mockRes);
+    return result || finalResponse || new Response(null, { status: 500 });
+  } catch (error) {
+    console.error('NextAuth handler error:', error);
+    return finalResponse || new Response(JSON.stringify({ error: 'Internal server error' }), { status: 500 });
+  }
 }

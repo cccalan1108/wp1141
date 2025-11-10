@@ -22,26 +22,20 @@ export function NewPostForm() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ content: text }),
       });
-      
+      const data = await res.json();
       if (!res.ok) {
-        const data = await res.json().catch(() => ({ error: "Failed to post" }));
-        setError(data.error || `Failed to post (${res.status})`);
+        setError(data.error || "Failed to post");
         return;
       }
-      
-      const data = await res.json();
       setContent("");
       router.refresh(); 
-    } catch (err) {
-      console.error("Post error:", err);
-      setError("Network error. Please try again.");
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <form onSubmit={onSubmit} className="px-4 py-3">
+    <form onSubmit={onSubmit} className="px-4 py-3 border-b border-neutral-800">
       <textarea
         value={content}
         onChange={(e) => setContent(e.target.value)}

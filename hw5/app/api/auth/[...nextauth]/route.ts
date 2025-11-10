@@ -65,70 +65,65 @@ export async function GET(
   const params = await context.params;
   const nextauth = params.nextauth || [];
   
-  // Create a compatible request object for NextAuth
+  // Build query object - NextAuth expects this format
   const url = new URL(req.url);
-  const query: Record<string, string | string[]> = {
-    nextauth: nextauth,
-  };
+  const query: any = {};
+  query.nextauth = nextauth;
   
   // Add URL search params
   url.searchParams.forEach((value, key) => {
     query[key] = value;
   });
   
-  // Create compatible req/res objects
-  const compatibleReq = {
-    ...req,
+  // Create request object with query property
+  const reqWithQuery: any = Object.assign(Object.create(Object.getPrototypeOf(req)), req, {
     query,
-    url: req.url,
-    method: req.method,
-    headers: req.headers,
-  } as any;
+  });
   
-  // Create a minimal response object
-  let response: Response | null = null;
-  const compatibleRes: any = {
+  // Create response object
+  let resResponse: Response | null = null;
+  const res: any = {
     status: (code: number) => ({
       json: (data: any) => {
-        response = new Response(JSON.stringify(data), {
+        resResponse = new Response(JSON.stringify(data), {
           status: code,
           headers: { 'Content-Type': 'application/json' },
         });
-        return response;
+        return resResponse;
       },
       send: (data: any) => {
-        response = new Response(data, { status: code });
-        return response;
+        resResponse = new Response(data, { status: code });
+        return resResponse;
       },
-      redirect: (url: string) => {
-        response = Response.redirect(url, code);
-        return response;
+      redirect: (redirectUrl: string) => {
+        resResponse = Response.redirect(redirectUrl, code);
+        return resResponse;
       },
       setHeader: () => {},
       end: () => {
-        response = new Response(null, { status: code });
-        return response;
+        resResponse = new Response(null, { status: code });
+        return resResponse;
       },
     }),
     json: (data: any) => {
-      response = new Response(JSON.stringify(data), {
+      resResponse = new Response(JSON.stringify(data), {
         headers: { 'Content-Type': 'application/json' },
       });
-      return response;
+      return resResponse;
     },
     send: (data: any) => {
-      response = new Response(data);
-      return response;
+      resResponse = new Response(data);
+      return resResponse;
     },
-    redirect: (url: string) => {
-      response = Response.redirect(url);
-      return response;
+    redirect: (redirectUrl: string) => {
+      resResponse = Response.redirect(redirectUrl);
+      return resResponse;
     },
     setHeader: () => {},
   };
   
-  const result = await handler(compatibleReq, compatibleRes);
-  return result || response || new Response(null, { status: 500 });
+  const result = await handler(reqWithQuery, res);
+  return result || resResponse || new Response(null, { status: 500 });
 }
 
 export async function POST(
@@ -138,68 +133,63 @@ export async function POST(
   const params = await context.params;
   const nextauth = params.nextauth || [];
   
-  // Create a compatible request object for NextAuth
+  // Build query object - NextAuth expects this format
   const url = new URL(req.url);
-  const query: Record<string, string | string[]> = {
-    nextauth: nextauth,
-  };
+  const query: any = {};
+  query.nextauth = nextauth;
   
   // Add URL search params
   url.searchParams.forEach((value, key) => {
     query[key] = value;
   });
   
-  // Create compatible req/res objects
-  const compatibleReq = {
-    ...req,
+  // Create request object with query property
+  const reqWithQuery: any = Object.assign(Object.create(Object.getPrototypeOf(req)), req, {
     query,
-    url: req.url,
-    method: req.method,
-    headers: req.headers,
-  } as any;
+  });
   
-  // Create a minimal response object
-  let response: Response | null = null;
-  const compatibleRes: any = {
+  // Create response object
+  let resResponse: Response | null = null;
+  const res: any = {
     status: (code: number) => ({
       json: (data: any) => {
-        response = new Response(JSON.stringify(data), {
+        resResponse = new Response(JSON.stringify(data), {
           status: code,
           headers: { 'Content-Type': 'application/json' },
         });
-        return response;
+        return resResponse;
       },
       send: (data: any) => {
-        response = new Response(data, { status: code });
-        return response;
+        resResponse = new Response(data, { status: code });
+        return resResponse;
       },
-      redirect: (url: string) => {
-        response = Response.redirect(url, code);
-        return response;
+      redirect: (redirectUrl: string) => {
+        resResponse = Response.redirect(redirectUrl, code);
+        return resResponse;
       },
       setHeader: () => {},
       end: () => {
-        response = new Response(null, { status: code });
-        return response;
+        resResponse = new Response(null, { status: code });
+        return resResponse;
       },
     }),
     json: (data: any) => {
-      response = new Response(JSON.stringify(data), {
+      resResponse = new Response(JSON.stringify(data), {
         headers: { 'Content-Type': 'application/json' },
       });
-      return response;
+      return resResponse;
     },
     send: (data: any) => {
-      response = new Response(data);
-      return response;
+      resResponse = new Response(data);
+      return resResponse;
     },
-    redirect: (url: string) => {
-      response = Response.redirect(url);
-      return response;
+    redirect: (redirectUrl: string) => {
+      resResponse = Response.redirect(redirectUrl);
+      return resResponse;
     },
     setHeader: () => {},
   };
   
-  const result = await handler(compatibleReq, compatibleRes);
-  return result || response || new Response(null, { status: 500 });
+  const result = await handler(reqWithQuery, res);
+  return result || resResponse || new Response(null, { status: 500 });
 }

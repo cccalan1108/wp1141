@@ -1,6 +1,5 @@
 import { redirect } from "next/navigation";
-import { getServerSession } from "next-auth";
-import { authOptions } from "../api/auth/[...nextauth]/route";
+import { getSession } from "@/lib/getSession";
 import { prisma } from "@/lib/prisma";
 
 interface Props {
@@ -8,7 +7,7 @@ interface Props {
 }
 
 export default async function SetupPage({ searchParams }: Props) {
-  const session = await getServerSession(authOptions);
+  const session = await getSession();
   if (!session?.user?.email) redirect("/login");
 
   const me = await prisma.user.findUnique({

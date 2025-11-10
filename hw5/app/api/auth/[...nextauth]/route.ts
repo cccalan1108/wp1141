@@ -52,7 +52,10 @@ export const authOptions: NextAuthOptions = {
   debug: process.env.NODE_ENV === "development",
 };
 
-const handler = NextAuth(authOptions);
+// Don't create handler at module level to avoid initialization issues
+function getHandler() {
+  return NextAuth(authOptions);
+}
 
 export async function GET(
   req: Request,
@@ -71,35 +74,20 @@ export async function GET(
       query[key] = value;
     });
     
-    // Create a proxy object that intercepts property access
-    const reqWithQuery = new Proxy(req, {
-      get(target, prop) {
-        if (prop === 'query') {
-          return query;
-        }
-        return (target as any)[prop];
-      },
-      has(target, prop) {
-        if (prop === 'query') {
-          return true;
-        }
-        return prop in target;
-      },
-      ownKeys(target) {
-        return [...Object.keys(target), 'query'];
-      },
-      getOwnPropertyDescriptor(target, prop) {
-        if (prop === 'query') {
-          return {
-            enumerable: true,
-            configurable: true,
-            value: query,
-            writable: true,
-          };
-        }
-        return Object.getOwnPropertyDescriptor(target, prop);
-      },
+    // Create request-like object with query property
+    const reqWithQuery = Object.assign(Object.create(Object.getPrototypeOf(req)), req, {
+      query: query,
     });
+    
+    // Ensure query is accessible
+    Object.defineProperty(reqWithQuery, 'query', {
+      value: query,
+      enumerable: true,
+      writable: true,
+      configurable: true,
+    });
+    
+    const handler = getHandler();
     
     // Create response object
     let resResponse: Response | null = null;
@@ -171,35 +159,20 @@ export async function POST(
       query[key] = value;
     });
     
-    // Create a proxy object that intercepts property access
-    const reqWithQuery = new Proxy(req, {
-      get(target, prop) {
-        if (prop === 'query') {
-          return query;
-        }
-        return (target as any)[prop];
-      },
-      has(target, prop) {
-        if (prop === 'query') {
-          return true;
-        }
-        return prop in target;
-      },
-      ownKeys(target) {
-        return [...Object.keys(target), 'query'];
-      },
-      getOwnPropertyDescriptor(target, prop) {
-        if (prop === 'query') {
-          return {
-            enumerable: true,
-            configurable: true,
-            value: query,
-            writable: true,
-          };
-        }
-        return Object.getOwnPropertyDescriptor(target, prop);
-      },
+    // Create request-like object with query property
+    const reqWithQuery = Object.assign(Object.create(Object.getPrototypeOf(req)), req, {
+      query: query,
     });
+    
+    // Ensure query is accessible
+    Object.defineProperty(reqWithQuery, 'query', {
+      value: query,
+      enumerable: true,
+      writable: true,
+      configurable: true,
+    });
+    
+    const handler = getHandler();
     
     // Create response object
     let resResponse: Response | null = null;

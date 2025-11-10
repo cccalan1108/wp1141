@@ -1,6 +1,5 @@
 "use client";
 
-import { signIn } from "next-auth/react";
 import { useState } from "react";
 
 export const dynamic = "force-dynamic";
@@ -31,11 +30,23 @@ export default function LoginPage() {
         return;
       }
 
+      // Dynamically import signIn to avoid build-time issues
+      const { signIn } = await import("next-auth/react");
       await signIn(data.provider, { callbackUrl: "/" });
     } catch (err) {
       setError("Something went wrong, please try again.");
     } finally {
       setLoading(false);
+    }
+  };
+
+  const handleGoogleSignIn = async () => {
+    try {
+      // Dynamically import signIn to avoid build-time issues
+      const { signIn } = await import("next-auth/react");
+      await signIn("google", { callbackUrl: "/setup" });
+    } catch (err) {
+      console.error("Sign in error:", err);
     }
   };
 
@@ -86,7 +97,7 @@ export default function LoginPage() {
 
         {/* Google登入 */}
         <button
-          onClick={() => signIn("google", { callbackUrl: "/setup" })}
+          onClick={handleGoogleSignIn}
           className="w-full py-3 rounded-full bg-sky-500/90 hover:bg-sky-400
                      text-black font-semibold text-sm flex items-center justify-center gap-2"
         >

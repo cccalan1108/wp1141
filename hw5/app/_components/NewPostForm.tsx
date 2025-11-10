@@ -41,7 +41,7 @@ export function NewPostForm() {
   };
 
   return (
-    <form onSubmit={onSubmit} className="px-4 py-3 border-b border-neutral-800">
+    <form onSubmit={onSubmit} className="px-4 py-3">
       <textarea
         value={content}
         onChange={(e) => setContent(e.target.value)}

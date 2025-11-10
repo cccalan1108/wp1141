@@ -1,32 +1,45 @@
-import NextAuth, { NextAuthOptions } from "next-auth";
-import GoogleProvider from "next-auth/providers/google";
-import GitHubProvider from "next-auth/providers/github";
-import { PrismaAdapter } from "@next-auth/prisma-adapter";
+import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 
-export const authOptions: NextAuthOptions = {
-  adapter: PrismaAdapter(prisma),
+export async function POST(req: Request) {
+  const { userId } = await req.json();
+  
+  if (!userId || typeof userId !== "string") {
+    return NextResponse.json(
+      { error: "UserID is required" },
+      { status: 400 }
+    );
+  }
 
-  providers: [
-    GoogleProvider({
-      clientId: process.env.GOOGLE_CLIENT_ID!,
-      clientSecret: process.env.GOOGLE_CLIENT_SECRET!,
-    }),
-    GitHubProvider({
-      clientId: process.env.GITHUB_ID!,
-      clientSecret: process.env.GITHUB_SECRET!,
-    }),
-  ],
+  const cleaned = userId.trim().toLowerCase().replace(/^@/, "");
 
-  pages: {
-    signIn: "/login",
-  },
+  // Find user by userId
+  const user = await prisma.user.findUnique({
+    where: { userId: cleaned },
+    include: {
+      accounts: {
+        select: { provider: true },
+        take: 1,
+      },
+    },
+  });
 
-  session: {
-    strategy: "database",
-  },
-};
+  if (!user) {
+    return NextResponse.json(
+      { error: "User not found" },
+      { status: 404 }
+    );
+  }
 
-const handler = NextAuth(authOptions);
+  // Get the provider from the user's account
+  const provider = user.accounts[0]?.provider;
+  
+  if (!provider) {
+    return NextResponse.json(
+      { error: "No provider found for this user" },
+      { status: 400 }
+    );
+  }
 
-export { handler as GET, handler as POST };
+  return NextResponse.json({ provider });
+}

@@ -58,4 +58,48 @@ export const authOptions: NextAuthOptions = {
 
 const handler = NextAuth(authOptions);
 
-export { handler as GET, handler as POST };
+export async function GET(
+  req: Request,
+  context: { params: Promise<{ nextauth: string[] }> }
+) {
+  const params = await context.params;
+  const nextauth = params.nextauth || [];
+  
+  // Create a compatible request object for NextAuth
+  const url = new URL(req.url);
+  const query: Record<string, string | string[]> = {};
+  query.nextauth = nextauth;
+  
+  // Copy query parameters from URL
+  url.searchParams.forEach((value, key) => {
+    query[key] = value;
+  });
+  
+  // NextAuth v4 expects query format (Pages Router), not params (App Router)
+  return handler(req as any, {
+    query,
+  } as any);
+}
+
+export async function POST(
+  req: Request,
+  context: { params: Promise<{ nextauth: string[] }> }
+) {
+  const params = await context.params;
+  const nextauth = params.nextauth || [];
+  
+  // Create a compatible request object for NextAuth
+  const url = new URL(req.url);
+  const query: Record<string, string | string[]> = {};
+  query.nextauth = nextauth;
+  
+  // Copy query parameters from URL
+  url.searchParams.forEach((value, key) => {
+    query[key] = value;
+  });
+  
+  // NextAuth v4 expects query format (Pages Router), not params (App Router)
+  return handler(req as any, {
+    query,
+  } as any);
+}

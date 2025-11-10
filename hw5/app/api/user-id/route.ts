@@ -15,12 +15,12 @@ export async function POST(req: Request) {
   }
 
   const cleaned = userId.trim().toLowerCase();
-  const rule = /^[a-z0-9_]{3,15}$/;
+  const rule = /^[a-z0-9_]{3,20}$/;
   if (!rule.test(cleaned)) {
     return NextResponse.json(
       {
         error:
-          "UserID must be 3-15 characters, letters/numbers/underscore only.",
+          "UserID must be 3-20 characters, letters/numbers/underscore only.",
       },
       { status: 400 }
     );

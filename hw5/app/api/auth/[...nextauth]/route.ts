@@ -58,4 +58,148 @@ export const authOptions: NextAuthOptions = {
 
 const handler = NextAuth(authOptions);
 
-export { handler as GET, handler as POST };
+export async function GET(
+  req: Request,
+  context: { params: Promise<{ nextauth: string[] }> }
+) {
+  const params = await context.params;
+  const nextauth = params.nextauth || [];
+  
+  // Create a compatible request object for NextAuth
+  const url = new URL(req.url);
+  const query: Record<string, string | string[]> = {
+    nextauth: nextauth,
+  };
+  
+  // Add URL search params
+  url.searchParams.forEach((value, key) => {
+    query[key] = value;
+  });
+  
+  // Create compatible req/res objects
+  const compatibleReq = {
+    ...req,
+    query,
+    url: req.url,
+    method: req.method,
+    headers: req.headers,
+  } as any;
+  
+  // Create a minimal response object
+  let response: Response | null = null;
+  const compatibleRes: any = {
+    status: (code: number) => ({
+      json: (data: any) => {
+        response = new Response(JSON.stringify(data), {
+          status: code,
+          headers: { 'Content-Type': 'application/json' },
+        });
+        return response;
+      },
+      send: (data: any) => {
+        response = new Response(data, { status: code });
+        return response;
+      },
+      redirect: (url: string) => {
+        response = Response.redirect(url, code);
+        return response;
+      },
+      setHeader: () => {},
+      end: () => {
+        response = new Response(null, { status: code });
+        return response;
+      },
+    }),
+    json: (data: any) => {
+      response = new Response(JSON.stringify(data), {
+        headers: { 'Content-Type': 'application/json' },
+      });
+      return response;
+    },
+    send: (data: any) => {
+      response = new Response(data);
+      return response;
+    },
+    redirect: (url: string) => {
+      response = Response.redirect(url);
+      return response;
+    },
+    setHeader: () => {},
+  };
+  
+  const result = await handler(compatibleReq, compatibleRes);
+  return result || response || new Response(null, { status: 500 });
+}
+
+export async function POST(
+  req: Request,
+  context: { params: Promise<{ nextauth: string[] }> }
+) {
+  const params = await context.params;
+  const nextauth = params.nextauth || [];
+  
+  // Create a compatible request object for NextAuth
+  const url = new URL(req.url);
+  const query: Record<string, string | string[]> = {
+    nextauth: nextauth,
+  };
+  
+  // Add URL search params
+  url.searchParams.forEach((value, key) => {
+    query[key] = value;
+  });
+  
+  // Create compatible req/res objects
+  const compatibleReq = {
+    ...req,
+    query,
+    url: req.url,
+    method: req.method,
+    headers: req.headers,
+  } as any;
+  
+  // Create a minimal response object
+  let response: Response | null = null;
+  const compatibleRes: any = {
+    status: (code: number) => ({
+      json: (data: any) => {
+        response = new Response(JSON.stringify(data), {
+          status: code,
+          headers: { 'Content-Type': 'application/json' },
+        });
+        return response;
+      },
+      send: (data: any) => {
+        response = new Response(data, { status: code });
+        return response;
+      },
+      redirect: (url: string) => {
+        response = Response.redirect(url, code);
+        return response;
+      },
+      setHeader: () => {},
+      end: () => {
+        response = new Response(null, { status: code });
+        return response;
+      },
+    }),
+    json: (data: any) => {
+      response = new Response(JSON.stringify(data), {
+        headers: { 'Content-Type': 'application/json' },
+      });
+      return response;
+    },
+    send: (data: any) => {
+      response = new Response(data);
+      return response;
+    },
+    redirect: (url: string) => {
+      response = Response.redirect(url);
+      return response;
+    },
+    setHeader: () => {},
+  };
+  
+  const result = await handler(compatibleReq, compatibleRes);
+  return result || response || new Response(null, { status: 500 });
+}

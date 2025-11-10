@@ -1,6 +1,5 @@
 import { cookies } from "next/headers";
 import { prisma } from "./prisma";
-import { authOptions } from "@/app/api/auth/[...nextauth]/route";
 
 export async function getSession() {
   try {
@@ -48,13 +47,11 @@ export async function getSession() {
       expires: session.expires.toISOString(),
     };
 
-    // Apply custom session callback if exists
-    if (authOptions.callbacks?.session) {
-      const customSession = await authOptions.callbacks.session({
-        session: sessionData as any,
-        user: session.user as any,
-      } as any);
-      return customSession;
+    // Apply custom session callback manually to avoid NextAuth internal calls
+    // We replicate the session callback logic here
+    if (sessionData.user) {
+      sessionData.user.id = session.user.id;
+      sessionData.user.userId = session.user.userId;
     }
 
     return sessionData;

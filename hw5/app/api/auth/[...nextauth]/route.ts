@@ -61,20 +61,29 @@ export async function GET(
   const params = await context.params;
   const nextauth = params?.nextauth || [];
   
-  // 從 URL 中提取路徑段作為備用
+  // 構建符合 NextAuth 期望的請求對象
   const url = new URL(req.url);
-  const pathParts = url.pathname.split('/').filter(Boolean);
-  const authIndex = pathParts.indexOf('auth');
-  const nextauthPath = authIndex >= 0 && pathParts[authIndex + 1] === 'nextauth'
-    ? pathParts.slice(authIndex + 2)
-    : nextauth;
+  const query: any = { nextauth };
   
-  // 創建一個包含 query 屬性的請求對象
-  const reqWithQuery: any = Object.create(req);
-  reqWithQuery.query = { nextauth: nextauthPath };
+  // 添加 URL 查詢參數
+  url.searchParams.forEach((value, key) => {
+    query[key] = value;
+  });
   
-  // 複製所有 Request 的方法和屬性
-  Object.setPrototypeOf(reqWithQuery, Request.prototype);
+  // 創建一個新的請求對象，包含 query 屬性
+  const reqWithQuery = new Request(req.url, {
+    method: req.method,
+    headers: req.headers,
+    body: req.body,
+  }) as any;
+  
+  // 設置 query 屬性
+  Object.defineProperty(reqWithQuery, 'query', {
+    value: query,
+    enumerable: true,
+    writable: true,
+    configurable: true,
+  });
   
   return handler(reqWithQuery);
 }
@@ -86,20 +95,29 @@ export async function POST(
   const params = await context.params;
   const nextauth = params?.nextauth || [];
   
-  // 從 URL 中提取路徑段作為備用
+  // 構建符合 NextAuth 期望的請求對象
   const url = new URL(req.url);
-  const pathParts = url.pathname.split('/').filter(Boolean);
-  const authIndex = pathParts.indexOf('auth');
-  const nextauthPath = authIndex >= 0 && pathParts[authIndex + 1] === 'nextauth'
-    ? pathParts.slice(authIndex + 2)
-    : nextauth;
+  const query: any = { nextauth };
   
-  // 創建一個包含 query 屬性的請求對象
-  const reqWithQuery: any = Object.create(req);
-  reqWithQuery.query = { nextauth: nextauthPath };
+  // 添加 URL 查詢參數
+  url.searchParams.forEach((value, key) => {
+    query[key] = value;
+  });
   
-  // 複製所有 Request 的方法和屬性
-  Object.setPrototypeOf(reqWithQuery, Request.prototype);
+  // 創建一個新的請求對象，包含 query 屬性
+  const reqWithQuery = new Request(req.url, {
+    method: req.method,
+    headers: req.headers,
+    body: req.body,
+  }) as any;
+  
+  // 設置 query 屬性
+  Object.defineProperty(reqWithQuery, 'query', {
+    value: query,
+    enumerable: true,
+    writable: true,
+    configurable: true,
+  });
   
   return handler(reqWithQuery);
 }

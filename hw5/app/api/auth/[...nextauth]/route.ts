@@ -54,7 +54,55 @@ export const authOptions: NextAuthOptions = {
 
 const handler = NextAuth(authOptions);
 
-export { handler as GET, handler as POST };
+export async function GET(
+  req: Request,
+  context: { params: Promise<{ nextauth: string[] }> }
+) {
+  const params = await context.params;
+  const nextauth = params?.nextauth || [];
+  
+  // 從 URL 中提取路徑段作為備用
+  const url = new URL(req.url);
+  const pathParts = url.pathname.split('/').filter(Boolean);
+  const authIndex = pathParts.indexOf('auth');
+  const nextauthPath = authIndex >= 0 && pathParts[authIndex + 1] === 'nextauth'
+    ? pathParts.slice(authIndex + 2)
+    : nextauth;
+  
+  // 創建一個包含 query 屬性的請求對象
+  const reqWithQuery: any = Object.create(req);
+  reqWithQuery.query = { nextauth: nextauthPath };
+  
+  // 複製所有 Request 的方法和屬性
+  Object.setPrototypeOf(reqWithQuery, Request.prototype);
+  
+  return handler(reqWithQuery);
+}
+
+export async function POST(
+  req: Request,
+  context: { params: Promise<{ nextauth: string[] }> }
+) {
+  const params = await context.params;
+  const nextauth = params?.nextauth || [];
+  
+  // 從 URL 中提取路徑段作為備用
+  const url = new URL(req.url);
+  const pathParts = url.pathname.split('/').filter(Boolean);
+  const authIndex = pathParts.indexOf('auth');
+  const nextauthPath = authIndex >= 0 && pathParts[authIndex + 1] === 'nextauth'
+    ? pathParts.slice(authIndex + 2)
+    : nextauth;
+  
+  // 創建一個包含 query 屬性的請求對象
+  const reqWithQuery: any = Object.create(req);
+  reqWithQuery.query = { nextauth: nextauthPath };
+  
+  // 複製所有 Request 的方法和屬性
+  Object.setPrototypeOf(reqWithQuery, Request.prototype);
+  
+  return handler(reqWithQuery);
+}
 
 // import NextAuth, { NextAuthOptions } from "next-auth";
 // import GoogleProvider from "next-auth/providers/google";

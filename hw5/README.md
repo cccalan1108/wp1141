@@ -101,3 +101,114 @@ NEXTAUTH_URL
 NEXTAUTH_SECRET
 GOOGLE_CLIENT_ID
 GOOGLE_CLIENT_SECRET
+
+```
+
+
+---
+
+## ⚙️ 環境變數設定
+
+在專案根目錄建立 `.env` 檔案，可參考 `.env.example` 範例檔案。
+
+**本地開發環境：**
+
+1. 複製範例檔案：
+   ```bash
+   cp .env.example .env
+   ```
+
+2. 填入以下環境變數：
+
+```env
+# Database
+DATABASE_URL=postgresql://user:password@host/database?sslmode=require
+
+# NextAuth.js
+NEXTAUTH_URL=http://localhost:3000
+NEXTAUTH_SECRET=your-secret-key-here
+
+# Google OAuth
+GOOGLE_CLIENT_ID=your-google-client-id
+GOOGLE_CLIENT_SECRET=your-google-client-secret
+
+# GitHub OAuth
+GITHUB_CLIENT_ID=your-github-client-id
+GITHUB_CLIENT_SECRET=your-github-client-secret
+```
+
+**取得資料庫連線字串 (DATABASE_URL)：**
+
+1. **使用 Neon（推薦）：**
+   - 前往 [Neon](https://neon.tech/) 註冊帳號
+   - 建立新的 PostgreSQL 專案
+   - 在專案 Dashboard 中找到 **Connection string**
+   - 複製連線字串，格式類似：`postgresql://user:password@host/database?sslmode=require`
+   - 將連線字串貼到 `.env` 檔案的 `DATABASE_URL` 欄位
+
+2. **使用其他 PostgreSQL 服務：**
+   - 建立 PostgreSQL 資料庫後，取得連線字串
+   - 格式：`postgresql://username:password@host:port/database?sslmode=require`
+   - 將連線字串貼到 `.env` 檔案的 `DATABASE_URL` 欄位
+
+**取得 OAuth 憑證：**
+
+- **Google OAuth**: 前往 [Google Cloud Console](https://console.cloud.google.com/apis/credentials) 建立 OAuth 2.0 憑證
+  - 在 OAuth 憑證設定中，需要設定以下內容：
+    - **已授權的 JavaScript 來源**：
+      - `http://localhost:3000`（本地開發用）
+      - `https://your-domain.vercel.app`（生產環境用）
+    - **已授權的重新導向 URI**：
+      - `http://localhost:3000/api/auth/callback/google`（本地開發用）
+      - `https://your-domain.vercel.app/api/auth/callback/google`（生產環境用）
+
+- **GitHub OAuth**: 前往 [GitHub Developer Settings](https://github.com/settings/developers) 建立 OAuth App
+  - 在 OAuth App 設定中，需要設定以下內容：
+    - **Authorization callback URL**：
+      - `http://localhost:3000/api/auth/callback/github`（本地開發用）
+      - `https://your-domain.vercel.app/api/auth/callback/github`（生產環境用）
+
+**產生 NEXTAUTH_SECRET：**
+
+**Linux / macOS：**
+```bash
+openssl rand -base64 32
+```
+
+**Windows PowerShell：**
+```powershell
+[Convert]::ToBase64String([System.Security.Cryptography.RandomNumberGenerator]::GetBytes(32))
+```
+
+**或使用線上工具：**
+- 前往 [generate-secret.vercel.app](https://generate-secret.vercel.app/32) 產生隨機密鑰
+
+**Vercel 部署：**
+
+1. **連接 GitHub 倉庫到 Vercel**：
+   - 前往 [Vercel](https://vercel.com/) 並登入
+   - 點擊 "Add New Project"
+   - 選擇您的 GitHub 倉庫
+
+2. **設定環境變數**：
+   在 Vercel 專案設定中的 **Environment Variables** 頁面設定以下所有環境變數：
+   - `DATABASE_URL` - PostgreSQL 連線字串
+   - `NEXTAUTH_URL` - 您的 Vercel 部署 URL（例如：`https://your-app.vercel.app`）
+   - `NEXTAUTH_SECRET` - 隨機密鑰（可使用 PowerShell 命令產生）
+   - `GOOGLE_CLIENT_ID` - Google OAuth Client ID
+   - `GOOGLE_CLIENT_SECRET` - Google OAuth Client Secret
+   - `GITHUB_CLIENT_ID` - GitHub OAuth Client ID（如果使用）
+   - `GITHUB_CLIENT_SECRET` - GitHub OAuth Client Secret（如果使用）
+
+3. **資料庫 Migration**：
+   - 專案已設定在 build 時自動執行 `prisma migrate deploy`
+   - 首次部署時會自動建立資料庫結構
+
+4. **OAuth 設定**：
+   - 確保在 Google/GitHub OAuth 設定中加入生產環境的 URL：
+     - **已授權的 JavaScript 來源**：`https://your-app.vercel.app`
+     - **已授權的重新導向 URI**：`https://your-app.vercel.app/api/auth/callback/google`（或 `/github`）
+
+5. **部署**：
+   - 點擊 "Deploy" 開始部署
+   - 部署完成後即可使用

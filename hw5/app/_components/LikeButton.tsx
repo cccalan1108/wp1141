@@ -1,4 +1,3 @@
-// app/_components/LikeButton.tsx
 "use client";
 
 import { useState, useTransition } from "react";
@@ -27,7 +26,6 @@ export function LikeButton({
       });
 
       if (!res.ok) {
-        // 這裡可加錯誤提示
         return;
       }
 

@@ -1,6 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getServerSession } from "next-auth";
-import { authOptions } from "@/app/api/auth/[...nextauth]/route";
+import { getSession } from "@/lib/getSession";
 import { prisma } from "@/lib/prisma";
 
 type RouteParams = {
@@ -10,7 +9,7 @@ type RouteParams = {
 export async function POST(req: NextRequest, { params }: RouteParams) {
   const { postId } = await params;
 
-  const session = await getServerSession(authOptions);
+  const session = await getSession();
   if (!session?.user?.email) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }

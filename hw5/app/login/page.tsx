@@ -3,6 +3,8 @@
 import { signIn } from "next-auth/react";
 import { useState } from "react";
 
+export const dynamic = "force-dynamic";
+
 export default function LoginPage() {
   const [userId, setUserId] = useState("");
   const [error, setError] = useState("");

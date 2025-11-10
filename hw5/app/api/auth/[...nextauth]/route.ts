@@ -58,54 +58,82 @@ export const authOptions: NextAuthOptions = {
 
 const handler = NextAuth(authOptions);
 
+// Helper function to create compatible req/res objects
+function createNextAuthCompatible(req: Request, params: { nextauth: string[] }) {
+  const url = new URL(req.url);
+  const nextauth = params.nextauth || [];
+  
+  // Create query object - NextAuth expects this format
+  const query: Record<string, string | string[]> = {
+    nextauth: Array.isArray(nextauth) && nextauth.length > 0 ? nextauth : [],
+  };
+  
+  // Add URL search params
+  url.searchParams.forEach((value, key) => {
+    query[key] = value;
+  });
+  
+  // Create compatible request object
+  const compatibleReq: any = Object.create(req);
+  compatibleReq.query = query;
+  compatibleReq.url = req.url;
+  compatibleReq.method = req.method;
+  compatibleReq.headers = req.headers;
+  
+  // Create compatible response object
+  let response: Response | null = null;
+  const compatibleRes: any = {
+    status: (code: number) => ({
+      json: (data: any) => {
+        response = new Response(JSON.stringify(data), {
+          status: code,
+          headers: { 'Content-Type': 'application/json' },
+        });
+        return response;
+      },
+      send: (data: any) => {
+        response = new Response(data, { status: code });
+        return response;
+      },
+      redirect: (url: string) => {
+        response = Response.redirect(url, code);
+        return response;
+      },
+      setHeader: () => {},
+      end: () => {
+        response = new Response(null, { status: code });
+        return response;
+      },
+    }),
+    json: (data: any) => {
+      response = new Response(JSON.stringify(data), {
+        headers: { 'Content-Type': 'application/json' },
+      });
+      return response;
+    },
+    send: (data: any) => {
+      response = new Response(data);
+      return response;
+    },
+    redirect: (url: string) => {
+      response = Response.redirect(url);
+      return response;
+    },
+    setHeader: () => {},
+  };
+  
+  return { compatibleReq, compatibleRes, getResponse: () => response };
+}
+
 export async function GET(
   req: Request,
   context: { params: Promise<{ nextauth: string[] }> }
 ) {
   const params = await context.params;
-  const nextauth = params.nextauth || [];
+  const { compatibleReq, compatibleRes, getResponse } = createNextAuthCompatible(req, params);
   
-  // Create query object with nextauth array - NextAuth expects this format
-  const query: any = {
-    nextauth: Array.isArray(nextauth) ? nextauth : [nextauth].filter(Boolean),
-  };
-  
-  // Add URL search params
-  const url = new URL(req.url);
-  url.searchParams.forEach((value, key) => {
-    query[key] = value;
-  });
-  
-  // Create compatible req/res objects
-  const compatibleReq: any = {
-    ...req,
-    query,
-    url: req.url,
-    headers: req.headers,
-  };
-  
-  const compatibleRes: any = {
-    status: (code: number) => ({
-      json: (data: any) => 
-        new Response(JSON.stringify(data), {
-          status: code,
-          headers: { 'Content-Type': 'application/json' },
-        }),
-      send: (data: any) => new Response(data, { status: code }),
-      redirect: (url: string) => Response.redirect(url, code),
-      setHeader: () => {},
-      end: () => new Response(null, { status: code }),
-    }),
-    json: (data: any) => 
-      new Response(JSON.stringify(data), {
-        headers: { 'Content-Type': 'application/json' },
-      }),
-    send: (data: any) => new Response(data),
-    redirect: (url: string) => Response.redirect(url),
-    setHeader: () => {},
-  };
-  
-  return handler(compatibleReq, compatibleRes);
+  const result = await handler(compatibleReq, compatibleRes);
+  return result || getResponse() || new Response(null, { status: 500 });
 }
 
 export async function POST(
@@ -113,48 +141,8 @@ export async function POST(
   context: { params: Promise<{ nextauth: string[] }> }
 ) {
   const params = await context.params;
-  const nextauth = params.nextauth || [];
+  const { compatibleReq, compatibleRes, getResponse } = createNextAuthCompatible(req, params);
   
-  // Create query object with nextauth array - NextAuth expects this format
-  const query: any = {
-    nextauth: Array.isArray(nextauth) ? nextauth : [nextauth].filter(Boolean),
-  };
-  
-  // Add URL search params
-  const url = new URL(req.url);
-  url.searchParams.forEach((value, key) => {
-    query[key] = value;
-  });
-  
-  // Create compatible req/res objects
-  const compatibleReq: any = {
-    ...req,
-    query,
-    url: req.url,
-    method: req.method,
-    headers: req.headers,
-  };
-  
-  const compatibleRes: any = {
-    status: (code: number) => ({
-      json: (data: any) => 
-        new Response(JSON.stringify(data), {
-          status: code,
-          headers: { 'Content-Type': 'application/json' },
-        }),
-      send: (data: any) => new Response(data, { status: code }),
-      redirect: (url: string) => Response.redirect(url, code),
-      setHeader: () => {},
-      end: () => new Response(null, { status: code }),
-    }),
-    json: (data: any) => 
-      new Response(JSON.stringify(data), {
-        headers: { 'Content-Type': 'application/json' },
-      }),
-    send: (data: any) => new Response(data),
-    redirect: (url: string) => Response.redirect(url),
-    setHeader: () => {},
-  };
-  
-  return handler(compatibleReq, compatibleRes);
+  const result = await handler(compatibleReq, compatibleRes);
+  return result || getResponse() || new Response(null, { status: 500 });
 }

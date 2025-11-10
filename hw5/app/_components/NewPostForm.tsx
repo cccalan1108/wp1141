@@ -22,13 +22,19 @@ export function NewPostForm() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ content: text }),
       });
-      const data = await res.json();
+      
       if (!res.ok) {
-        setError(data.error || "Failed to post");
+        const data = await res.json().catch(() => ({ error: "Failed to post" }));
+        setError(data.error || `Failed to post (${res.status})`);
         return;
       }
+      
+      const data = await res.json();
       setContent("");
       router.refresh(); 
+    } catch (err) {
+      console.error("Post error:", err);
+      setError("Network error. Please try again.");
     } finally {
       setLoading(false);
     }

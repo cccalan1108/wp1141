@@ -77,31 +77,39 @@ export async function GET(
     });
     
     // Create request object with query property
-    // NextAuth expects req.query to be accessible, so we create a proxy-like object
-    const reqWithQuery: any = new Proxy(req, {
-      get(target, prop) {
-        if (prop === 'query') {
-          return query;
-        }
-        // @ts-ignore
-        return target[prop];
-      },
-      has(target, prop) {
-        return prop === 'query' || prop in target;
-      },
-      ownKeys(target) {
-        return [...Reflect.ownKeys(target), 'query'];
-      },
-      getOwnPropertyDescriptor(target, prop) {
-        if (prop === 'query') {
-          return {
-            enumerable: true,
-            configurable: true,
-            value: query,
-          };
-        }
-        return Reflect.getOwnPropertyDescriptor(target, prop);
-      },
+    // NextAuth expects req.query to be accessible
+    // Create a new object that extends Request with query property
+    const reqWithQuery: any = {
+      ...req,
+      query: query,
+      url: req.url,
+      method: req.method,
+      headers: req.headers,
+      body: req.body,
+      bodyUsed: req.bodyUsed,
+      cache: req.cache,
+      credentials: req.credentials,
+      destination: req.destination,
+      integrity: req.integrity,
+      keepalive: req.keepalive,
+      mode: req.mode,
+      redirect: req.redirect,
+      referrer: req.referrer,
+      referrerPolicy: req.referrerPolicy,
+      signal: req.signal,
+      clone: req.clone.bind(req),
+      arrayBuffer: req.arrayBuffer.bind(req),
+      blob: req.blob.bind(req),
+      formData: req.formData.bind(req),
+      json: req.json.bind(req),
+      text: req.text.bind(req),
+    };
+    // Ensure query is enumerable and accessible
+    Object.defineProperty(reqWithQuery, 'query', {
+      value: query,
+      enumerable: true,
+      writable: true,
+      configurable: true,
     });
     
     // Create response object
@@ -176,31 +184,39 @@ export async function POST(
     });
     
     // Create request object with query property
-    // NextAuth expects req.query to be accessible, so we create a proxy-like object
-    const reqWithQuery: any = new Proxy(req, {
-      get(target, prop) {
-        if (prop === 'query') {
-          return query;
-        }
-        // @ts-ignore
-        return target[prop];
-      },
-      has(target, prop) {
-        return prop === 'query' || prop in target;
-      },
-      ownKeys(target) {
-        return [...Reflect.ownKeys(target), 'query'];
-      },
-      getOwnPropertyDescriptor(target, prop) {
-        if (prop === 'query') {
-          return {
-            enumerable: true,
-            configurable: true,
-            value: query,
-          };
-        }
-        return Reflect.getOwnPropertyDescriptor(target, prop);
-      },
+    // NextAuth expects req.query to be accessible
+    // Create a new object that extends Request with query property
+    const reqWithQuery: any = {
+      ...req,
+      query: query,
+      url: req.url,
+      method: req.method,
+      headers: req.headers,
+      body: req.body,
+      bodyUsed: req.bodyUsed,
+      cache: req.cache,
+      credentials: req.credentials,
+      destination: req.destination,
+      integrity: req.integrity,
+      keepalive: req.keepalive,
+      mode: req.mode,
+      redirect: req.redirect,
+      referrer: req.referrer,
+      referrerPolicy: req.referrerPolicy,
+      signal: req.signal,
+      clone: req.clone.bind(req),
+      arrayBuffer: req.arrayBuffer.bind(req),
+      blob: req.blob.bind(req),
+      formData: req.formData.bind(req),
+      json: req.json.bind(req),
+      text: req.text.bind(req),
+    };
+    // Ensure query is enumerable and accessible
+    Object.defineProperty(reqWithQuery, 'query', {
+      value: query,
+      enumerable: true,
+      writable: true,
+      configurable: true,
     });
     
     // Create response object

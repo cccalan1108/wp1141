@@ -54,73 +54,7 @@ export const authOptions: NextAuthOptions = {
 
 const handler = NextAuth(authOptions);
 
-export async function GET(
-  req: Request,
-  context: { params: Promise<{ nextauth: string[] }> }
-) {
-  const params = await context.params;
-  const nextauth = params?.nextauth || [];
-  
-  // 構建符合 NextAuth 期望的請求對象
-  const url = new URL(req.url);
-  const query: any = { nextauth };
-  
-  // 添加 URL 查詢參數
-  url.searchParams.forEach((value, key) => {
-    query[key] = value;
-  });
-  
-  // 創建一個新的請求對象，包含 query 屬性
-  const reqWithQuery = new Request(req.url, {
-    method: req.method,
-    headers: req.headers,
-    body: req.body,
-  }) as any;
-  
-  // 設置 query 屬性
-  Object.defineProperty(reqWithQuery, 'query', {
-    value: query,
-    enumerable: true,
-    writable: true,
-    configurable: true,
-  });
-  
-  return handler(reqWithQuery);
-}
-
-export async function POST(
-  req: Request,
-  context: { params: Promise<{ nextauth: string[] }> }
-) {
-  const params = await context.params;
-  const nextauth = params?.nextauth || [];
-  
-  // 構建符合 NextAuth 期望的請求對象
-  const url = new URL(req.url);
-  const query: any = { nextauth };
-  
-  // 添加 URL 查詢參數
-  url.searchParams.forEach((value, key) => {
-    query[key] = value;
-  });
-  
-  // 創建一個新的請求對象，包含 query 屬性
-  const reqWithQuery = new Request(req.url, {
-    method: req.method,
-    headers: req.headers,
-    body: req.body,
-  }) as any;
-  
-  // 設置 query 屬性
-  Object.defineProperty(reqWithQuery, 'query', {
-    value: query,
-    enumerable: true,
-    writable: true,
-    configurable: true,
-  });
-  
-  return handler(reqWithQuery);
-}
+export { handler as GET, handler as POST };
 
 // import NextAuth, { NextAuthOptions } from "next-auth";
 // import GoogleProvider from "next-auth/providers/google";

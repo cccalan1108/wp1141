@@ -65,20 +65,47 @@ export async function GET(
   const params = await context.params;
   const nextauth = params.nextauth || [];
   
-  // Create a compatible request object for NextAuth
-  const url = new URL(req.url);
-  const query: Record<string, string | string[]> = {};
-  query.nextauth = nextauth;
+  // Create query object with nextauth array - NextAuth expects this format
+  const query: any = {
+    nextauth: Array.isArray(nextauth) ? nextauth : [nextauth].filter(Boolean),
+  };
   
-  // Copy query parameters from URL
+  // Add URL search params
+  const url = new URL(req.url);
   url.searchParams.forEach((value, key) => {
     query[key] = value;
   });
   
-  // NextAuth v4 expects query format (Pages Router), not params (App Router)
-  return handler(req as any, {
+  // Create compatible req/res objects
+  const compatibleReq: any = {
+    ...req,
     query,
-  } as any);
+    url: req.url,
+    headers: req.headers,
+  };
+  
+  const compatibleRes: any = {
+    status: (code: number) => ({
+      json: (data: any) => 
+        new Response(JSON.stringify(data), {
+          status: code,
+          headers: { 'Content-Type': 'application/json' },
+        }),
+      send: (data: any) => new Response(data, { status: code }),
+      redirect: (url: string) => Response.redirect(url, code),
+      setHeader: () => {},
+      end: () => new Response(null, { status: code }),
+    }),
+    json: (data: any) => 
+      new Response(JSON.stringify(data), {
+        headers: { 'Content-Type': 'application/json' },
+      }),
+    send: (data: any) => new Response(data),
+    redirect: (url: string) => Response.redirect(url),
+    setHeader: () => {},
+  };
+  
+  return handler(compatibleReq, compatibleRes);
 }
 
 export async function POST(
@@ -88,18 +115,46 @@ export async function POST(
   const params = await context.params;
   const nextauth = params.nextauth || [];
   
-  // Create a compatible request object for NextAuth
-  const url = new URL(req.url);
-  const query: Record<string, string | string[]> = {};
-  query.nextauth = nextauth;
+  // Create query object with nextauth array - NextAuth expects this format
+  const query: any = {
+    nextauth: Array.isArray(nextauth) ? nextauth : [nextauth].filter(Boolean),
+  };
   
-  // Copy query parameters from URL
+  // Add URL search params
+  const url = new URL(req.url);
   url.searchParams.forEach((value, key) => {
     query[key] = value;
   });
   
-  // NextAuth v4 expects query format (Pages Router), not params (App Router)
-  return handler(req as any, {
+  // Create compatible req/res objects
+  const compatibleReq: any = {
+    ...req,
     query,
-  } as any);
+    url: req.url,
+    method: req.method,
+    headers: req.headers,
+  };
+  
+  const compatibleRes: any = {
+    status: (code: number) => ({
+      json: (data: any) => 
+        new Response(JSON.stringify(data), {
+          status: code,
+          headers: { 'Content-Type': 'application/json' },
+        }),
+      send: (data: any) => new Response(data, { status: code }),
+      redirect: (url: string) => Response.redirect(url, code),
+      setHeader: () => {},
+      end: () => new Response(null, { status: code }),
+    }),
+    json: (data: any) => 
+      new Response(JSON.stringify(data), {
+        headers: { 'Content-Type': 'application/json' },
+      }),
+    send: (data: any) => new Response(data),
+    redirect: (url: string) => Response.redirect(url),
+    setHeader: () => {},
+  };
+  
+  return handler(compatibleReq, compatibleRes);
 }

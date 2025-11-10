@@ -1,49 +1,56 @@
-import { NextResponse } from "next/server";
-import { getServerSession } from "next-auth";
-import { authOptions } from "../auth/[...nextauth]/route";
+import { NextRequest, NextResponse } from "next/server";
+import { getSession } from "@/lib/getSession";
 import { prisma } from "@/lib/prisma";
 
-export async function POST(req: Request) {
-  const session = await getServerSession(authOptions);
-  if (!session?.user?.email) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  }
+type RouteParams = {
+  params: Promise<{ postId: string }>;
+};
 
-  const { content, replyToId } = await req.json();
-  const text = String(content || "").trim();
+export async function POST(req: NextRequest, { params }: RouteParams) {
+  try {
+    const { postId } = await params;
 
-  if (!text) {
+    const session = await getSession();
+    if (!session?.user?.email) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
+
+    const me = await prisma.user.findUnique({
+      where: { email: session.user.email },
+      select: { id: true },
+    });
+
+    if (!me) {
+      return NextResponse.json({ error: "User not found" }, { status: 404 });
+    }
+
+    const existing = await prisma.like.findUnique({
+      where: {
+        userId_postId: {
+          userId: me.id,
+          postId,
+        },
+      },
+    });
+
+    if (existing) {
+      await prisma.like.delete({
+        where: { userId_postId: { userId: me.id, postId } },
+      });
+    } else {
+      await prisma.like.create({
+        data: { userId: me.id, postId },
+      });
+    }
+
+    const count = await prisma.like.count({ where: { postId } });
+
+    return NextResponse.json({ liked: !existing, count });
+  } catch (error) {
+    console.error("Error in POST /api/posts/[postId]/like:", error);
     return NextResponse.json(
-      { error: "Content is required" },
-      { status: 400 },
+      { error: "Internal server error" },
+      { status: 500 },
     );
   }
-
-  // 使用 session 中的用戶 ID（已在 session callback 中設置）
-  const userId = (session.user as any).id;
-  if (!userId) {
-    return NextResponse.json({ error: "User not found" }, { status: 404 });
-  }
-
-  const me = await prisma.user.findUnique({
-    where: { id: userId },
-    select: { id: true, userId: true },
-  });
-  
-  if (!me?.userId) {
-    return NextResponse.json(
-      { error: "Please finish setup" },
-      { status: 400 },
-    );
-  }
-
-  const post = await prisma.post.create({
-    data: {
-      authorId: me.id,
-      content: text,
-      replyToId: replyToId || null,
-    },
-  });
-
-  return NextResponse.json({ post });
 }

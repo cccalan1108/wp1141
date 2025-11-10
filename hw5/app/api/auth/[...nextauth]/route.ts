@@ -64,48 +64,41 @@ export async function GET(
     
     // Build query object - NextAuth expects this format
     const url = new URL(req.url);
-    const query: any = {};
-    query.nextauth = nextauth;
+    const query: any = { nextauth };
     
     // Add URL search params
     url.searchParams.forEach((value, key) => {
       query[key] = value;
     });
     
-    // Create request object with query property
-    // NextAuth expects req.query to be accessible
-    const reqWithQuery: any = {
-      ...req,
-      query: query,
-      url: req.url,
-      method: req.method,
-      headers: req.headers,
-      body: req.body,
-      bodyUsed: req.bodyUsed,
-      cache: req.cache,
-      credentials: req.credentials,
-      destination: req.destination,
-      integrity: req.integrity,
-      keepalive: req.keepalive,
-      mode: req.mode,
-      redirect: req.redirect,
-      referrer: req.referrer,
-      referrerPolicy: req.referrerPolicy,
-      signal: req.signal,
-      clone: req.clone.bind(req),
-      arrayBuffer: req.arrayBuffer.bind(req),
-      blob: req.blob.bind(req),
-      formData: req.formData.bind(req),
-      json: req.json.bind(req),
-      text: req.text.bind(req),
-    };
-    
-    // Ensure query is enumerable and accessible
-    Object.defineProperty(reqWithQuery, 'query', {
-      value: query,
-      enumerable: true,
-      writable: true,
-      configurable: true,
+    // Create a proxy object that intercepts property access
+    const reqWithQuery = new Proxy(req, {
+      get(target, prop) {
+        if (prop === 'query') {
+          return query;
+        }
+        return (target as any)[prop];
+      },
+      has(target, prop) {
+        if (prop === 'query') {
+          return true;
+        }
+        return prop in target;
+      },
+      ownKeys(target) {
+        return [...Object.keys(target), 'query'];
+      },
+      getOwnPropertyDescriptor(target, prop) {
+        if (prop === 'query') {
+          return {
+            enumerable: true,
+            configurable: true,
+            value: query,
+            writable: true,
+          };
+        }
+        return Object.getOwnPropertyDescriptor(target, prop);
+      },
     });
     
     // Create response object
@@ -171,48 +164,41 @@ export async function POST(
     
     // Build query object - NextAuth expects this format
     const url = new URL(req.url);
-    const query: any = {};
-    query.nextauth = nextauth;
+    const query: any = { nextauth };
     
     // Add URL search params
     url.searchParams.forEach((value, key) => {
       query[key] = value;
     });
     
-    // Create request object with query property
-    // NextAuth expects req.query to be accessible
-    const reqWithQuery: any = {
-      ...req,
-      query: query,
-      url: req.url,
-      method: req.method,
-      headers: req.headers,
-      body: req.body,
-      bodyUsed: req.bodyUsed,
-      cache: req.cache,
-      credentials: req.credentials,
-      destination: req.destination,
-      integrity: req.integrity,
-      keepalive: req.keepalive,
-      mode: req.mode,
-      redirect: req.redirect,
-      referrer: req.referrer,
-      referrerPolicy: req.referrerPolicy,
-      signal: req.signal,
-      clone: req.clone.bind(req),
-      arrayBuffer: req.arrayBuffer.bind(req),
-      blob: req.blob.bind(req),
-      formData: req.formData.bind(req),
-      json: req.json.bind(req),
-      text: req.text.bind(req),
-    };
-    
-    // Ensure query is enumerable and accessible
-    Object.defineProperty(reqWithQuery, 'query', {
-      value: query,
-      enumerable: true,
-      writable: true,
-      configurable: true,
+    // Create a proxy object that intercepts property access
+    const reqWithQuery = new Proxy(req, {
+      get(target, prop) {
+        if (prop === 'query') {
+          return query;
+        }
+        return (target as any)[prop];
+      },
+      has(target, prop) {
+        if (prop === 'query') {
+          return true;
+        }
+        return prop in target;
+      },
+      ownKeys(target) {
+        return [...Object.keys(target), 'query'];
+      },
+      getOwnPropertyDescriptor(target, prop) {
+        if (prop === 'query') {
+          return {
+            enumerable: true,
+            configurable: true,
+            value: query,
+            writable: true,
+          };
+        }
+        return Object.getOwnPropertyDescriptor(target, prop);
+      },
     });
     
     // Create response object

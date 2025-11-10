@@ -77,8 +77,31 @@ export async function GET(
     });
     
     // Create request object with query property
-    const reqWithQuery: any = Object.assign(Object.create(Object.getPrototypeOf(req)), req, {
-      query,
+    // NextAuth expects req.query to be accessible, so we create a proxy-like object
+    const reqWithQuery: any = new Proxy(req, {
+      get(target, prop) {
+        if (prop === 'query') {
+          return query;
+        }
+        // @ts-ignore
+        return target[prop];
+      },
+      has(target, prop) {
+        return prop === 'query' || prop in target;
+      },
+      ownKeys(target) {
+        return [...Reflect.ownKeys(target), 'query'];
+      },
+      getOwnPropertyDescriptor(target, prop) {
+        if (prop === 'query') {
+          return {
+            enumerable: true,
+            configurable: true,
+            value: query,
+          };
+        }
+        return Reflect.getOwnPropertyDescriptor(target, prop);
+      },
     });
     
     // Create response object
@@ -153,8 +176,31 @@ export async function POST(
     });
     
     // Create request object with query property
-    const reqWithQuery: any = Object.assign(Object.create(Object.getPrototypeOf(req)), req, {
-      query,
+    // NextAuth expects req.query to be accessible, so we create a proxy-like object
+    const reqWithQuery: any = new Proxy(req, {
+      get(target, prop) {
+        if (prop === 'query') {
+          return query;
+        }
+        // @ts-ignore
+        return target[prop];
+      },
+      has(target, prop) {
+        return prop === 'query' || prop in target;
+      },
+      ownKeys(target) {
+        return [...Reflect.ownKeys(target), 'query'];
+      },
+      getOwnPropertyDescriptor(target, prop) {
+        if (prop === 'query') {
+          return {
+            enumerable: true,
+            configurable: true,
+            value: query,
+          };
+        }
+        return Reflect.getOwnPropertyDescriptor(target, prop);
+      },
     });
     
     // Create response object

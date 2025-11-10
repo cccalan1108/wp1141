@@ -1,42 +1,32 @@
-import { NextResponse } from "next/server";
-import { getServerSession } from "next-auth";
-import { authOptions } from "../auth/[...nextauth]/route";
+import NextAuth, { NextAuthOptions } from "next-auth";
+import GoogleProvider from "next-auth/providers/google";
+import GitHubProvider from "next-auth/providers/github";
+import { PrismaAdapter } from "@next-auth/prisma-adapter";
 import { prisma } from "@/lib/prisma";
 
-export async function POST(req: Request) {
-  const session = await getServerSession(authOptions);
-  if (!session?.user?.email) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  }
+export const authOptions: NextAuthOptions = {
+  adapter: PrismaAdapter(prisma),
 
-  const { content, replyToId } = await req.json();
-  const text = String(content || "").trim();
+  providers: [
+    GoogleProvider({
+      clientId: process.env.GOOGLE_CLIENT_ID!,
+      clientSecret: process.env.GOOGLE_CLIENT_SECRET!,
+    }),
+    GitHubProvider({
+      clientId: process.env.GITHUB_ID!,
+      clientSecret: process.env.GITHUB_SECRET!,
+    }),
+  ],
 
-  if (!text) {
-    return NextResponse.json(
-      { error: "Content is required" },
-      { status: 400 },
-    );
-  }
+  pages: {
+    signIn: "/login",
+  },
 
-  const me = await prisma.user.findUnique({
-    where: { email: session.user.email },
-    select: { id: true, userId: true },
-  });
-  if (!me?.userId) {
-    return NextResponse.json(
-      { error: "Please finish setup" },
-      { status: 400 },
-    );
-  }
+  session: {
+    strategy: "database",
+  },
+};
 
-  const post = await prisma.post.create({
-    data: {
-      authorId: me.id,
-      content: text,
-      replyToId: replyToId || null,
-    },
-  });
+const handler = NextAuth(authOptions);
 
-  return NextResponse.json({ post });
-}
+export { handler as GET, handler as POST };

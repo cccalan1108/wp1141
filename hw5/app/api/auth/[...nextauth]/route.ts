@@ -33,6 +33,27 @@ export const authOptions: NextAuthOptions = {
   session: {
     strategy: "database",
   },
+
+  callbacks: {
+    async signIn({ user, account, profile }) {
+      // Allow sign in
+      return true;
+    },
+    async session({ session, user }) {
+      // Add user id to session
+      if (session.user) {
+        session.user.id = user.id;
+        session.user.userId = (user as any).userId;
+      }
+      return session;
+    },
+    async redirect({ url, baseUrl }) {
+      // Handle redirect after sign in
+      if (url.startsWith("/")) return `${baseUrl}${url}`;
+      if (new URL(url).origin === baseUrl) return url;
+      return baseUrl;
+    },
+  },
 };
 
 const handler = NextAuth(authOptions);

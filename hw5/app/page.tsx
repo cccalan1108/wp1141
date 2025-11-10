@@ -57,7 +57,7 @@ export default async function HomePage() {
             <img
               src={me.image ?? "/default-avatar.png"}
               className="w-10 h-10 rounded-full bg-neutral-800 object-cover"
-              alt={me.userId}
+              alt={me.userId ?? undefined}
             />
             <div className="flex-1">
               <div className="text-sm font-semibold truncate">
@@ -98,7 +98,7 @@ export default async function HomePage() {
                     <img
                       src={post.author.image ?? "/default-avatar.png"}
                       className="w-10 h-10 rounded-full bg-neutral-800 object-cover"
-                      alt={post.author.userId}
+                      alt={post.author.userId ?? undefined}
                     />
                   </a>
 

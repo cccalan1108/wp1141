@@ -1,9 +1,10 @@
 import { NextResponse } from "next/server";
-import { getSession } from "@/lib/getSession";
+import { getServerSession } from "next-auth";
+import { authOptions } from "../auth/[...nextauth]/route";
 import { prisma } from "@/lib/prisma";
 
 export async function POST(req: Request) {
-  const session = await getSession();
+  const session = await getServerSession(authOptions);
   if (!session?.user?.email) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
@@ -22,12 +23,7 @@ export async function POST(req: Request) {
     where: { email: session.user.email },
     select: { id: true, userId: true },
   });
-
-  if (!me) {
-    return NextResponse.json({ error: "User not found" }, { status: 404 });
-  }
-
-  if (!me.userId) {
+  if (!me?.userId) {
     return NextResponse.json(
       { error: "Please finish setup" },
       { status: 400 },

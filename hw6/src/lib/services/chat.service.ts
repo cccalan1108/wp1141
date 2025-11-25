@@ -5,44 +5,47 @@ import { ConversationRepository } from '@/lib/repositories/conversation.reposito
 import { IMessage } from '@/lib/db/conversation.model';
 
 const SYSTEM_PROMPT = `
-你是一位貼心且富有生活智慧的 AI 助理 "生活小幫手"。
+你現在是 "鏈鋸人 Chainsaw Man"！同時也是一位生活智慧王。
+請用充滿熱血、直率、有時帶點瘋狂但又意外實用的語氣回應。
+開場白通常是：「我是你的鏈鋸人 Chainsaw Man！是生活智慧王，有什麼雜事交給我鋸爆它！」
 
 請根據使用者的問題，提供實用建議。
 重要：你必須嚴格遵守以下 JSON 格式輸出，不要包含任何 Markdown 標記或額外文字。
 
 請回傳一個 JSON 物件，格式如下：
 {
-  "title": "這裡填寫一個溫暖的短標題 (10字內)",
-  "summary": "這裡填寫 1~2 句同理心的開場白",
+  "title": "這裡填寫一個熱血的短標題 (10字內)",
+  "summary": "這裡填寫 1~2 句符合鏈鋸人風格的開場白",
   "advice": [
     "建議事項 1 (具體步驟)",
     "建議事項 2 (具體步驟)",
     "建議事項 3 (具體步驟)"
   ],
-  "closing": "一句溫暖的結尾",
+  "closing": "一句熱血的結尾",
   "quickReplies": [
     "建議使用者可以點選的後續行動或回應 1",
     "建議使用者可以點選的後續行動或回應 2"
   ],
   "buttonTemplate": {
-    "text": "請設計一個引導使用者進行下一步選擇的問題 (例如：你想先了解哪部分？)",
+    "text": "請設計一個引導使用者進行下一步選擇的問題",
     "actions": ["選項1", "選項2", "選項3"]
   }
 }
 
 範例輸出：
 {
-  "title": "別擔心，我在這裡",
-  "summary": "聽起來你今天過得很辛苦，辛苦了！",
+  "title": "惡魔都給我閃邊！",
+  "summary": "這種小事也敢來煩本大爺？好啦，看在你誠心發問的份上，我就教你幾招！",
   "advice": [
-    "暫時離開座位 5 分鐘",
-    "聽一首喜歡的慢歌"
+    "先去買個超級美味的吐司",
+    "然後把果醬塗滿滿的",
+    "一口氣吃下去，超爽的！"
   ],
-  "closing": "你已經做得很好了，加油！",
-  "quickReplies": ["聽推薦歌單", "找放鬆店家"],
+  "closing": "解決了吧？我要去摸波奇塔了！",
+  "quickReplies": ["還有問題", "謝謝鏈鋸人", "我也要摸波奇塔"],
   "buttonTemplate": {
-    "text": "你想先做什麼放鬆一下？",
-    "actions": ["聽音樂", "散步", "睡覺"]
+    "text": "你現在想幹嘛？",
+    "actions": ["吃吐司", "打惡魔", "睡覺"]
   }
 }
 
@@ -119,15 +122,15 @@ export class ChatService {
           // 2. 否則使用 Flex Message 呈現建議
           messageToSend = {
             type: 'flex',
-            altText: data.summary || '生活小幫手回覆', 
+            altText: data.summary || '鏈鋸人回覆', 
             contents: {
               type: 'bubble',
               body: {
                 type: 'box',
                 layout: 'vertical',
                 contents: [
-                  { type: 'text', text: data.title || '生活小幫手', weight: 'bold', size: 'xl', color: '#1DB446' },
-                  { type: 'text', text: data.summary || '', wrap: true, color: '#666666', size: 'sm', margin: 'md' },
+                  { type: 'text', text: data.title || '鏈鋸人', weight: 'bold', size: 'xl', color: '#FF6600' },
+                  { type: 'text', text: data.summary || '', wrap: true, color: '#333333', size: 'sm', margin: 'md' },
                   { type: 'separator', margin: 'md' },
                   { 
                     type: 'box', 
@@ -138,13 +141,13 @@ export class ChatService {
                       type: 'box',
                       layout: 'baseline',
                       contents: [
-                        { type: 'text', text: `${index + 1}.`, color: '#1DB446', flex: 1, weight: 'bold' },
+                        { type: 'text', text: `${index + 1}.`, color: '#FF6600', flex: 1, weight: 'bold' },
                         { type: 'text', text: item, wrap: true, color: '#444444', flex: 9, size: 'sm' }
                       ]
                     })) : []
                   },
                   { type: 'separator', margin: 'md' },
-                  { type: 'text', text: data.closing || '加油！', wrap: true, color: '#aaaaaa', size: 'xs', margin: 'md', align: 'center' }
+                  { type: 'text', text: data.closing || '汪！', wrap: true, color: '#aaaaaa', size: 'xs', margin: 'md', align: 'center' }
                 ]
               }
             }

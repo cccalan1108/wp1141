@@ -25,7 +25,7 @@ const SYSTEM_PROMPT = `
     "建議使用者可以點選的後續行動或回應 2"
   ],
   "buttonTemplate": {
-    "text": "如果需要使用者做選擇，請填寫問題描述（否則留空）",
+    "text": "請設計一個引導使用者進行下一步選擇的問題 (例如：你想先了解哪部分？)",
     "actions": ["選項1", "選項2", "選項3"]
   }
 }
@@ -46,7 +46,8 @@ const SYSTEM_PROMPT = `
   }
 }
 
-請確保 JSON 格式正確。quickReplies 與 buttonTemplate 是可選的，若不需要可省略或留空。
+請確保 JSON 格式正確。
+重要：請務必盡量提供 buttonTemplate，讓使用者可以透過按鈕進行下一步互動。actions 陣列最多 4 個選項，每個選項標籤不超過 20 字。
 `;
 
 export class ChatService {

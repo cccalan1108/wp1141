@@ -41,9 +41,29 @@ export class GeminiClient {
 
       return text || '現在無法生成回應，請稍後再試。';
 
-    } catch (error) {
+    } catch (error: any) {
       console.error('Gemini API Error:', error);
-      return '服務暫時無法回應，請稍後再試。'; 
+      
+      // 處理配額限制和速率限制錯誤 (429)
+      if (error?.status === 429 || error?.message?.includes('429') || error?.message?.includes('quota')) {
+        console.error('Gemini API Quota/Rate Limit Exceeded:', error);
+        throw new Error('QUOTA_EXCEEDED');
+      }
+      
+      // 處理 API 金鑰錯誤 (401)
+      if (error?.status === 401 || error?.message?.includes('401') || error?.message?.includes('API key')) {
+        console.error('Gemini API Authentication Error:', error);
+        throw new Error('AUTH_ERROR');
+      }
+      
+      // 處理服務不可用 (503)
+      if (error?.status === 503 || error?.message?.includes('503') || error?.message?.includes('unavailable')) {
+        console.error('Gemini API Service Unavailable:', error);
+        throw new Error('SERVICE_UNAVAILABLE');
+      }
+      
+      // 其他錯誤
+      throw new Error('GENERAL_ERROR');
     }
   }
 }

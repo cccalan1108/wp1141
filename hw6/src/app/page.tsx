@@ -23,6 +23,11 @@ export default function AdminDashboard() {
   const [chatData, setChatData] = useState<Conversation | null>(null);
   const [loading, setLoading] = useState(false);
   
+  // 篩選狀態
+  const [filterStatus, setFilterStatus] = useState<string>('all');
+  const [searchQuery, setSearchQuery] = useState<string>('');
+  const [showFilters, setShowFilters] = useState<boolean>(false);
+  
   const selectedIdRef = useRef<string | null>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
@@ -42,7 +47,11 @@ export default function AdminDashboard() {
     }, 3000); 
 
     return () => clearInterval(interval);
-  }, []);
+  }, [filterStatus, searchQuery]);
+
+  useEffect(() => {
+    fetchConversations();
+  }, [filterStatus, searchQuery]);
 
   useEffect(() => {
     selectedIdRef.current = selectedId;
@@ -58,7 +67,18 @@ export default function AdminDashboard() {
 
   const fetchConversations = async () => {
     try {
-      const res = await fetch(`/api/conversations?t=${Date.now()}`);
+      const params = new URLSearchParams();
+      params.append('t', Date.now().toString());
+      
+      if (filterStatus !== 'all') {
+        params.append('status', filterStatus);
+      }
+      
+      if (searchQuery.trim()) {
+        params.append('search', searchQuery.trim());
+      }
+      
+      const res = await fetch(`/api/conversations?${params.toString()}`);
       const json = await res.json();
       if (json.data) {
         setConversations(json.data);
@@ -89,16 +109,61 @@ export default function AdminDashboard() {
     <div className="flex h-screen bg-gradient-to-br from-indigo-50 via-blue-50 to-purple-50 font-sans text-slate-700">
       
       <div className="w-1/3 md:w-1/4 bg-white/80 backdrop-blur-md border-r border-indigo-100 flex flex-col shadow-lg z-10">
-        <div className="p-5 border-b border-indigo-50 flex justify-between items-center bg-white/50">
-          <h1 className="text-xl font-extrabold bg-gradient-to-r from-indigo-600 to-purple-600 bg-clip-text text-transparent">
-            Chat 管理後台
-          </h1>
-          <button 
-            onClick={fetchConversations} 
-            className="px-3 py-1 rounded-full text-xs font-medium text-indigo-600 bg-indigo-50 hover:bg-indigo-100 transition-colors"
-          >
-            ↻ 刷新
-          </button>
+        <div className="p-5 border-b border-indigo-50 bg-white/50">
+          <div className="flex justify-between items-center mb-3">
+            <h1 className="text-xl font-extrabold bg-gradient-to-r from-indigo-600 to-purple-600 bg-clip-text text-transparent">
+              Chat 管理後台
+            </h1>
+            <button 
+              onClick={fetchConversations} 
+              className="px-3 py-1 rounded-full text-xs font-medium text-indigo-600 bg-indigo-50 hover:bg-indigo-100 transition-colors"
+            >
+              ↻ 刷新
+            </button>
+          </div>
+          
+          {/* 篩選區域 */}
+          <div className="space-y-2">
+            <button
+              onClick={() => setShowFilters(!showFilters)}
+              className="w-full px-3 py-2 text-xs font-medium text-indigo-600 bg-indigo-50 hover:bg-indigo-100 rounded-lg transition-colors flex items-center justify-between"
+            >
+              <span>🔍 篩選</span>
+              <span>{showFilters ? '▲' : '▼'}</span>
+            </button>
+            
+            {showFilters && (
+              <div className="space-y-2 p-2 bg-white/50 rounded-lg border border-indigo-100">
+                <input
+                  type="text"
+                  placeholder="搜尋對話主題或使用者ID..."
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  className="w-full px-3 py-2 text-xs border border-indigo-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-300"
+                />
+                <select
+                  value={filterStatus}
+                  onChange={(e) => setFilterStatus(e.target.value)}
+                  className="w-full px-3 py-2 text-xs border border-indigo-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-300"
+                >
+                  <option value="all">全部狀態</option>
+                  <option value="active">進行中</option>
+                  <option value="closed">已結束</option>
+                </select>
+                {(filterStatus !== 'all' || searchQuery.trim()) && (
+                  <button
+                    onClick={() => {
+                      setFilterStatus('all');
+                      setSearchQuery('');
+                    }}
+                    className="w-full px-3 py-1 text-xs text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-lg transition-colors"
+                  >
+                    清除篩選
+                  </button>
+                )}
+              </div>
+            )}
+          </div>
         </div>
         
         <div className="flex-1 overflow-y-auto p-2 space-y-2">

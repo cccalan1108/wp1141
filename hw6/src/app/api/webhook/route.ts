@@ -8,25 +8,43 @@ const chatService = new ChatService();
 
 export async function POST(req: NextRequest) {
   try {
+    console.log('Webhook received');
     await connectDB();
+    console.log('Database connected');
+    
     const body = await req.text();
     const signature = req.headers.get('x-line-signature') as string;
-    if (!channelSecret || !validateSignature(body, channelSecret, signature)) {
+    
+    if (!channelSecret) {
+      console.error('LINE_CHANNEL_SECRET is not set');
+      return NextResponse.json({ message: 'Channel secret not configured' }, { status: 500 });
+    }
+    
+    if (!validateSignature(body, channelSecret, signature)) {
       console.error('Invalid signature');
       return NextResponse.json({ message: 'Invalid signature' }, { status: 401 });
     }
 
     const { events } = JSON.parse(body);
+    console.log(`Processing ${events.length} event(s)`);
 
     await Promise.all(
-      events.map((event: any) => chatService.handleEvent(event))
+      events.map((event: any) => {
+        console.log(`Processing event type: ${event.type}`);
+        return chatService.handleEvent(event);
+      })
     );
 
+    console.log('Webhook processed successfully');
     return NextResponse.json({ status: 'success' });
 
-  } catch (error) {
+  } catch (error: any) {
     console.error('Webhook Error:', error);
-    return NextResponse.json({ status: 'error', message: 'Internal Server Error' }, { status: 500 });
+    console.error('Error details:', error?.message, error?.stack);
+    return NextResponse.json({ 
+      status: 'error', 
+      message: error?.message || 'Internal Server Error' 
+    }, { status: 500 });
   }
 }
 

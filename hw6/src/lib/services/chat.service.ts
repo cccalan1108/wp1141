@@ -50,7 +50,10 @@ export class ChatService {
 
 
   public async handleEvent(event: WebhookEvent): Promise<void> {
+    console.log(`HandleEvent: type=${event.type}`);
+    
     if (event.type !== 'message' || event.message.type !== 'text') {
+      console.log(`Skipping event: type=${event.type}, messageType=${event.message?.type}`);
       return;
     }
 
@@ -58,7 +61,12 @@ export class ChatService {
     const { text } = event.message;
     const { replyToken } = event;
 
-    if (!userId) return;
+    console.log(`Processing message from user: ${userId}, text: ${text?.substring(0, 50)}...`);
+
+    if (!userId) {
+      console.error('No userId in event source');
+      return;
+    }
 
     try {
       const conversation = await this.conversationRepo.findOrCreateActiveConversation(userId);

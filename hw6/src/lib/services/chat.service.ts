@@ -50,7 +50,7 @@ const SYSTEM_PROMPT = `
 }
 
 請確保 JSON 格式正確。
-重要：請務必盡量提供 buttonTemplate，讓使用者可以透過按鈕進行下一步互動。actions 陣列最多 4 個選項，每個選項標籤不超過 20 字。
+重要：請務必提供 buttonTemplate，讓使用者可以透過按鈕進行下一步互動。actions 陣列最多 4 個選項，每個選項標籤不超過 20 字。
 `;
 
 export class ChatService {
@@ -139,38 +139,46 @@ export class ChatService {
         messagesToSend.push(flexMessage);
 
         // 2. 強制生成 Button Template (作為第二則訊息)
-        let buttonActions = [];
+        let buttonActions: string[] = [];
         let buttonText = "接下來想幹嘛？";
 
         if (data.buttonTemplate && Array.isArray(data.buttonTemplate.actions) && data.buttonTemplate.actions.length > 0) {
-            // 使用 Gemini 提供的按鈕
+            console.log('Using Gemini provided buttonTemplate');
             buttonText = data.buttonTemplate.text || buttonText;
             buttonActions = data.buttonTemplate.actions;
         } else if (data.quickReplies && Array.isArray(data.quickReplies) && data.quickReplies.length > 0) {
-            // 降級使用 Quick Replies 作為按鈕
+            console.log('Fallback: Using quickReplies as buttons');
             buttonActions = data.quickReplies;
         } else {
-            // 保底預設按鈕
+            console.log('Fallback: Using default buttons');
             buttonActions = ["再問一題", "我有其他問題", "謝謝鏈鋸人"];
         }
 
-        // 確保按鈕數量和長度符合 LINE 限制 (最多 4 個，標籤最多 20 字)
-        const validActions = buttonActions.slice(0, 4).map((action: string) => ({
-            type: 'message',
-            label: action.substring(0, 20),
-            text: action
-        }));
-
-        const templateMessage = {
-            type: 'template',
-            altText: buttonText,
-            template: {
-                type: 'buttons',
-                text: buttonText.substring(0, 160),
-                actions: validActions
-            }
-        };
-        messagesToSend.push(templateMessage);
+        // 確保按鈕數量 (1~4) 和長度 (<=20)
+        // LINE Button Template 至少需要 1 個 action，最多 4 個
+        const validActions = buttonActions
+            .slice(0, 4)
+            .map((action: string) => ({
+                type: 'message',
+                label: action.substring(0, 20),
+                text: action
+            }));
+        
+        if (validActions.length > 0) {
+             const templateMessage = {
+                type: 'template',
+                altText: buttonText, // altText 是必填的，且不能太長
+                template: {
+                    type: 'buttons',
+                    text: buttonText.substring(0, 160), // LINE 限制
+                    actions: validActions
+                }
+            };
+            messagesToSend.push(templateMessage);
+            console.log('Button Template added to messages');
+        } else {
+            console.error('No valid actions for Button Template');
+        }
 
         aiStoredContent = JSON.stringify(data, null, 2);
 

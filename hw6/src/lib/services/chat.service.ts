@@ -89,6 +89,13 @@ export class ChatService {
       return;
     }
 
+    // Session 管理：重置對話
+    if (text.trim() === '重置' || text.trim() === '忘記我' || text.trim() === 'restart') {
+        await this.conversationRepo.resetConversation(userId);
+        await this.lineClient.replyText(replyToken, '汪！我已經把之前的對話都忘光光了！我們重新開始吧！');
+        return;
+    }
+
     try {
       const conversation = await this.conversationRepo.findOrCreateActiveConversation(userId);
       const userMsg: IMessage = { role: 'user', content: text, timestamp: new Date() };

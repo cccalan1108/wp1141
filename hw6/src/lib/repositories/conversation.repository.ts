@@ -3,11 +3,18 @@ import { ConversationModel, IConversation, IMessage } from '@/lib/db/conversatio
 export interface IConversationRepository {
   findOrCreateActiveConversation(lineUserId: string): Promise<IConversation>;
   addMessage(conversationId: string, message: IMessage): Promise<IConversation | null>;
-  
+  resetConversation(lineUserId: string): Promise<void>;
 }
 
 export class ConversationRepository implements IConversationRepository {
   
+  async resetConversation(lineUserId: string): Promise<void> {
+    await ConversationModel.updateMany(
+      { lineUserId: lineUserId, status: 'active' },
+      { $set: { status: 'closed' } }
+    );
+  }
+
   async findOrCreateActiveConversation(lineUserId: string): Promise<IConversation> {
     let conversation = await ConversationModel.findOne({
       lineUserId: lineUserId,

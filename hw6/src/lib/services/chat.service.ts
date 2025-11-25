@@ -149,6 +149,7 @@ export class ChatService {
         let buttonActions: string[] = [];
         let buttonText = "接下來想幹嘛？";
 
+        // 嘗試從 Gemini 回應中獲取按鈕，如果沒有則使用預設值
         if (data.buttonTemplate && Array.isArray(data.buttonTemplate.actions) && data.buttonTemplate.actions.length > 0) {
             console.log('Using Gemini provided buttonTemplate');
             buttonText = data.buttonTemplate.text || buttonText;
@@ -156,13 +157,15 @@ export class ChatService {
         } else if (data.quickReplies && Array.isArray(data.quickReplies) && data.quickReplies.length > 0) {
             console.log('Fallback: Using quickReplies as buttons');
             buttonActions = data.quickReplies;
-        } else {
-            console.log('Fallback: Using default buttons');
+        } 
+        
+        // 如果上面都沒抓到，或者抓到的陣列是空的，強制使用預設按鈕
+        if (buttonActions.length === 0) {
+            console.log('Fallback: Using DEFAULT buttons');
             buttonActions = ["再問一題", "我有其他問題", "謝謝鏈鋸人"];
         }
 
         // 確保按鈕數量 (1~4) 和長度 (<=20)
-        // LINE Button Template 至少需要 1 個 action，最多 4 個
         const validActions = buttonActions
             .slice(0, 4)
             .map((action: string) => ({
@@ -171,20 +174,21 @@ export class ChatService {
                 text: action
             }));
         
+        // 只要有有效按鈕就發送 (理論上這裡一定會有，因為有預設值)
         if (validActions.length > 0) {
              const templateMessage = {
                 type: 'template',
-                altText: buttonText, // altText 是必填的，且不能太長
+                altText: buttonText, 
                 template: {
                     type: 'buttons',
-                    text: buttonText.substring(0, 160), // LINE 限制
+                    text: buttonText.substring(0, 160), 
                     actions: validActions
                 }
             };
             messagesToSend.push(templateMessage);
             console.log('Button Template added to messages');
         } else {
-            console.error('No valid actions for Button Template');
+            console.error('No valid actions for Button Template (Unexpected)');
         }
 
         aiStoredContent = JSON.stringify(data, null, 2);

@@ -50,7 +50,15 @@ export class ChatService {
 
 
   public async handleEvent(event: WebhookEvent): Promise<void> {
-    if (event.type !== 'message' || event.message.type !== 'text') {
+    console.log(`HandleEvent: type=${event.type}`);
+    
+    if (event.type !== 'message') {
+      console.log(`Skipping event: type=${event.type}`);
+      return;
+    }
+    
+    if (event.message.type !== 'text') {
+      console.log(`Skipping event: messageType=${event.message.type}`);
       return;
     }
 
@@ -58,7 +66,12 @@ export class ChatService {
     const { text } = event.message;
     const { replyToken } = event;
 
-    if (!userId) return;
+    console.log(`Processing message from user: ${userId}, text: ${text?.substring(0, 50)}...`);
+
+    if (!userId) {
+      console.error('No userId in event source');
+      return;
+    }
 
     try {
       const conversation = await this.conversationRepo.findOrCreateActiveConversation(userId);
@@ -117,13 +130,20 @@ export class ChatService {
       await this.conversationRepo.addMessage(conversation.id, aiMsg);
       await this.lineClient.replyMessage(replyToken, flexMessage);
 
-    } catch (error) {
+    } catch (error: any) {
       console.error('ChatService Error:', error);
       
-      await this.lineClient.replyText(
-        replyToken, 
-        '抱歉，目前大腦有點打結，請稍後再試一次！(Error: System Processing Failed)'
-      );
+      let errorMessage = '抱歉，大腦有點打結，請稍後再試一次(Error: System Processing Failed)';
+      
+      if (error?.message === 'QUOTA_EXCEEDED') {
+        errorMessage = '抱歉，目前服務使用量已達上限，請稍後再試一次(Error: Quota Exceeded)';
+      } else if (error?.message === 'AUTH_ERROR') {
+        errorMessage = '抱歉，服務設定有誤，請聯絡管理員(Error: Authentication Failed)';
+      } else if (error?.message === 'SERVICE_UNAVAILABLE') {
+        errorMessage = '抱歉，AI 服務暫時無法使用，請稍後再試一次(Error: Service Unavailable)';
+      }
+      
+      await this.lineClient.replyText(replyToken, errorMessage);
     }
   }
 }

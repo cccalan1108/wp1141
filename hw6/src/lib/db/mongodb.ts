@@ -10,8 +10,10 @@ const MONGODB_URI = process.env.MONGODB_URI.trim();
 
 // 驗證 MongoDB URI 格式
 if (!MONGODB_URI.startsWith('mongodb://') && !MONGODB_URI.startsWith('mongodb+srv://')) {
+  const preview = MONGODB_URI.length > 0 ? MONGODB_URI.substring(0, Math.min(50, MONGODB_URI.length)) : '(empty)';
+  console.error('MONGODB_URI value:', preview);
   throw new Error(
-    `Invalid MONGODB_URI format. Expected connection string to start with "mongodb://" or "mongodb+srv://". Got: ${MONGODB_URI.substring(0, 20)}...`
+    `Invalid MONGODB_URI format. Expected connection string to start with "mongodb://" or "mongodb+srv://". Current value length: ${MONGODB_URI.length}, starts with: "${preview}"`
   );
 }
 

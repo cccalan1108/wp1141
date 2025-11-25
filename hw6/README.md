@@ -7,6 +7,8 @@
 * Web 管理後台：可瀏覽對話列表與詳細內容
 * TypeScript: 全專案使用TypeScript開發，確保型別安全
 
+----------------------------------------------------
+
 # 技術堆疊
 * Framework: Next.js 15+ (App Router)
 * Language: TypeScript
@@ -15,21 +17,56 @@
 * Styling: Tailwind CSS
 * Deployment: Vercel
 
-#環境設定
+----------------------------------------------------
 
-#1.安裝相依套件
-npm install
-
-#2.設定環境變數
-在專案根目錄建立.env.local並填入需要變數
-
-#3.本地開發 
-啟動開發伺服器：npm run dev
-
-#部署
+# 部署
 本專案設定為部署至Vercel，將程式碼送到GitHub。在Vercel匯入專案，填入上述所有的環境變數後取得Vercel網址，至LINE Developers Console設定Webhook URL
 
-#專案結構
+----------------------------------------------------
+
+# Vercel 
+https://wp1141-eight-brown.vercel.app
+
+----------------------------------------------------
+
+# Line
+* ID : @467vmfum
+* 連結：https://lin.ee/bsv1TCv
+
+----------------------------------------------------
+
+# 環境設定
+
+1.安裝相依套件
+
+```
+npm install
+```
+
+2.設定環境變數
+在專案根目錄建立.env.local並填入需要變數
+
+```
+LINE_CHANNEL_ACCESS_TOKEN=""
+LINE_CHANNEL_SECRET=""
+
+MONGODB_URI="”
+
+GEMINI_API_KEY=""
+LLM_MODEL_NAME="gemini-2.5-flash" 
+
+```
+
+3.本地開發 
+啟動開發伺服器：
+```
+npm run dev
+```
+
+----------------------------------------------------
+
+# 專案結構
+```
 src/
 ├── app/
 │   ├── api/                #API Routes
@@ -39,3 +76,5 @@ src/
 │   ├── db/                 #資料庫連線與Model
 │   ├── repositories/       #資料存取層
 │   └── services/           #業務邏輯層
+
+```

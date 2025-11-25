@@ -52,8 +52,13 @@ export class ChatService {
   public async handleEvent(event: WebhookEvent): Promise<void> {
     console.log(`HandleEvent: type=${event.type}`);
     
-    if (event.type !== 'message' || event.message.type !== 'text') {
-      console.log(`Skipping event: type=${event.type}, messageType=${event.message?.type}`);
+    if (event.type !== 'message') {
+      console.log(`Skipping event: type=${event.type}`);
+      return;
+    }
+    
+    if (event.message.type !== 'text') {
+      console.log(`Skipping event: messageType=${event.message.type}`);
       return;
     }
 

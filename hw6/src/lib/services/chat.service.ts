@@ -48,21 +48,12 @@ export class ChatService {
       await this.conversationRepo.addMessage(conversation.id, aiMsg);
       await this.lineClient.replyText(replyToken, aiResponseText);
 
-    } catch (error: any) {
+    } catch (error) {
       console.error('ChatService Error:', error);
-      
-      let errorMessage = '抱歉，大腦有點打結，請稍後再試一次(Error: System Processing Failed)';
-      
-      // 根據錯誤類型提供更明確的錯誤訊息
-      if (error?.message === 'QUOTA_EXCEEDED') {
-        errorMessage = '抱歉，目前服務使用量已達上限，請稍後再試一次(Error: Quota Exceeded)';
-      } else if (error?.message === 'AUTH_ERROR') {
-        errorMessage = '抱歉，服務設定有誤，請聯絡管理員(Error: Authentication Failed)';
-      } else if (error?.message === 'SERVICE_UNAVAILABLE') {
-        errorMessage = '抱歉，AI 服務暫時無法使用，請稍後再試一次(Error: Service Unavailable)';
-      }
-      
-      await this.lineClient.replyText(replyToken, errorMessage);
+      await this.lineClient.replyText(
+        replyToken, 
+        '抱歉，大腦有點打結，請稍後再試一次(Error: System Processing Failed)'
+      );
     }
   }
 }

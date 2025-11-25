@@ -19,7 +19,12 @@ const SYSTEM_PROMPT = `
     "建議事項 2 (具體步驟)",
     "建議事項 3 (具體步驟)"
   ],
-  "closing": "一句溫暖的結尾"
+  "closing": "一句溫暖的結尾",
+  "quickReplies": [
+    "建議使用者可以點選的後續行動或回應 1 (例如：想找安靜的地方)",
+    "建議使用者可以點選的後續行動或回應 2 (例如：想找有插座的地方)",
+    "建議使用者可以點選的後續行動或回應 3 (例如：看更多推薦)"
+  ]
 }
 
 範例輸出：
@@ -31,10 +36,11 @@ const SYSTEM_PROMPT = `
     "聽一首喜歡的慢歌",
     "今晚早點休息，工作明天再說"
   ],
-  "closing": "你已經做得很好了，加油！"
+  "closing": "你已經做得很好了，加油！",
+  "quickReplies": ["聽推薦歌單", "找放鬆店家", "只是想聊聊"]
 }
 
-請確保 JSON 格式正確，可以被程式解析。
+請確保 JSON 格式正確，可以被程式解析。quickReplies 陣列最多提供 5 個選項，每個選項不超過 20 字。
 `;
 
 export class ChatService {
@@ -120,6 +126,20 @@ export class ChatService {
           }
         };
         aiStoredContent = JSON.stringify(data, null, 2);
+
+        // 處理 Quick Reply
+        if (data.quickReplies && Array.isArray(data.quickReplies) && data.quickReplies.length > 0) {
+          flexMessage.quickReply = {
+            items: data.quickReplies.map((reply: string) => ({
+              type: 'action',
+              action: {
+                type: 'message',
+                label: reply.substring(0, 20), // 限制標籤長度
+                text: reply
+              }
+            }))
+          };
+        }
 
       } catch (e) {
         console.error('JSON Parse Error (Fallback to text):', e);

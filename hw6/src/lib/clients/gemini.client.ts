@@ -8,6 +8,11 @@ if (!GEMINI_API_KEY) {
   throw new Error('GEMINI_API_KEY is not defined');
 }
 
+// 驗證 API Key 格式
+if (!GEMINI_API_KEY.startsWith('AIzaSy')) {
+  console.error(`Warning: GEMINI_API_KEY format may be incorrect. Expected to start with "AIzaSy", but got: ${GEMINI_API_KEY.substring(0, 10)}...`);
+}
+
 export class GeminiClient {
   private ai: GoogleGenerativeAI;
   private model: GenerativeModel;
@@ -41,8 +46,16 @@ export class GeminiClient {
 
       return text || '現在無法生成回應，請稍後再試。';
 
-    } catch (error) {
+    } catch (error: any) {
       console.error('Gemini API Error:', error);
+      console.error('Error details:', error?.message, error?.status, error?.statusText);
+      
+      // 提供更詳細的錯誤訊息
+      if (error?.message?.includes('API key') || error?.status === 401 || error?.status === 403) {
+        console.error('API Key authentication failed. Please check GEMINI_API_KEY in environment variables.');
+        return '服務認證失敗，請檢查 API 設定。';
+      }
+      
       return '服務暫時無法回應，請稍後再試。'; 
     }
   }

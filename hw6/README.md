@@ -7,6 +7,8 @@
 * Web 管理後台：可瀏覽對話列表與詳細內容
 * TypeScript: 全專案使用TypeScript開發，確保型別安全
 
+----------------------------------------------------
+
 # 技術堆疊
 * Framework: Next.js 15+ (App Router)
 * Language: TypeScript
@@ -14,6 +16,13 @@
 * AI Model: Google Gemini (`gemini-2.5-flash`)
 * Styling: Tailwind CSS
 * Deployment: Vercel
+
+----------------------------------------------------
+
+#Vercel :
+https://wp1141-eight-brown.vercel.app
+
+----------------------------------------------------
 
 #環境設定
 
@@ -28,6 +37,8 @@ npm install
 
 #部署
 本專案設定為部署至Vercel，將程式碼送到GitHub。在Vercel匯入專案，填入上述所有的環境變數後取得Vercel網址，至LINE Developers Console設定Webhook URL
+
+----------------------------------------------------
 
 #專案結構
 src/

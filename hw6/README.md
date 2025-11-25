@@ -1,18 +1,10 @@
-# HW#6 Line AI Chatbot (生活小幫手)
+# Line AI Chatbot 生活小幫手
 
 ![Next.js](https://img.shields.io/badge/Next.js-16.0-black)
 ![TypeScript](https://img.shields.io/badge/TypeScript-5.0-blue)
 ![MongoDB](https://img.shields.io/badge/MongoDB-Atlas-green)
 ![LINE API](https://img.shields.io/badge/LINE-Messaging_API-00C300)
 ![Gemini](https://img.shields.io/badge/AI-Google_Gemini-8E75B2)
-
-> **❗ Copyright and Ownership Notice**
-> 
-> 關於這個專案以及其包含的所有檔案（以下統稱「本專案」），其著作權與所有權是屬於台大電機系黃鐘揚教授以及其所開設的網路服務程式設計課程之所有助教（以下統稱「作者們」）所擁有。
-> 
-> 基於推廣技術與服務大眾之精神，本專案採取 MIT 授權，即任何人皆可因任何目的使用、複製、修改、發布、與再散佈本專案，包括商業用途。不需簽署協議，也不需支付授權費，惟任何的使用與散佈必須包含本著作權與所有權聲明。如有違反本著作權與所有權聲明，本專案之作者們仍保有相關的法律追朔權利。詳細關於 MIT 授權的規範請見 [OSI 官網](https://opensource.org/license/mit)。
-> 
-> 本專案之內容以「現狀」提供 (provided "as-is")，不附帶任何保證。對於本專案之內容如有任何疑問或是建議，請來信 [eewebprogramming@googlegroups.com](mailto:eewebprogramming@googlegroups.com).
 
 ---
 

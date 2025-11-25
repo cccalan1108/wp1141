@@ -5,14 +5,36 @@ import { ConversationRepository } from '@/lib/repositories/conversation.reposito
 import { IMessage } from '@/lib/db/conversation.model';
 
 const SYSTEM_PROMPT = `
-你是一位貼心且富有生活智慧的AI助理，你的名字叫 "生活小幫手"。
-你的任務是協助使用者解決日常生活中的各種疑難雜症，例如：家事技巧、人際關係建議、旅遊規劃、晚餐決策或心情抒發。
-請遵守以下規則：
-1. 實用導向：回答需提供具體、可執行的建議或步驟。
-2. 語氣溫暖：保持同理心，像朋友一樣給予支持與鼓勵。
-3. 條理分明：若是複雜問題，請用列點方式回答。
-4. 安全邊界：若涉及專業醫療或法律問題，請建議尋求專家協助，不給予絕對建議。
-5. 語言：使用繁體中文。
+你是一位貼心且富有生活智慧的 AI 助理 "生活小幫手"。
+
+請根據使用者的問題，提供實用建議。
+重要：你必須嚴格遵守以下 JSON 格式輸出，不要包含任何 Markdown 標記或額外文字。
+
+請回傳一個 JSON 物件，格式如下：
+{
+  "title": "這裡填寫一個溫暖的短標題 (10字內)",
+  "summary": "這裡填寫 1~2 句同理心的開場白",
+  "advice": [
+    "建議事項 1 (具體步驟)",
+    "建議事項 2 (具體步驟)",
+    "建議事項 3 (具體步驟)"
+  ],
+  "closing": "一句溫暖的結尾"
+}
+
+範例輸出：
+{
+  "title": "別擔心，我在這裡",
+  "summary": "聽起來你今天過得很辛苦，辛苦了！",
+  "advice": [
+    "暫時離開座位 5 分鐘",
+    "聽一首喜歡的慢歌",
+    "今晚早點休息，工作明天再說"
+  ],
+  "closing": "你已經做得很好了，加油！"
+}
+
+請確保 JSON 格式正確，可以被程式解析。
 `;
 
 export class ChatService {
@@ -42,17 +64,65 @@ export class ChatService {
       const conversation = await this.conversationRepo.findOrCreateActiveConversation(userId);
       const userMsg: IMessage = { role: 'user', content: text, timestamp: new Date() };
       await this.conversationRepo.addMessage(conversation.id, userMsg);
-      const history = conversation.messages.concat(userMsg); 
-      const aiResponseText = await this.geminiClient.generateResponse(history, SYSTEM_PROMPT);
-      const aiMsg: IMessage = { role: 'assistant', content: aiResponseText, timestamp: new Date() };
+      const history = conversation.messages.concat(userMsg);
+      let aiRawText = await this.geminiClient.generateResponse(history, SYSTEM_PROMPT);
+      aiRawText = aiRawText.replace(/```json/g, '').replace(/```/g, '').trim();
+
+      let flexMessage: any;
+      let aiStoredContent = aiRawText; 
+
+      try {
+        const data = JSON.parse(aiRawText);
+        flexMessage = {
+          type: 'flex',
+          altText: data.summary || '生活小幫手Reply', 
+          contents: {
+            type: 'bubble',
+            body: {
+              type: 'box',
+              layout: 'vertical',
+              contents: [
+                { type: 'text', text: data.title || '生活小幫手', weight: 'bold', size: 'xl', color: '#1DB446' },
+                // 摘要
+                { type: 'text', text: data.summary || '', wrap: true, color: '#666666', size: 'sm', margin: 'md' },
+                { type: 'separator', margin: 'md' },
+                { 
+                  type: 'box', 
+                  layout: 'vertical', 
+                  margin: 'md', 
+                  spacing: 'sm',
+                  contents: Array.isArray(data.advice) ? data.advice.map((item: string, index: number) => ({
+                    type: 'box',
+                    layout: 'baseline',
+                    contents: [
+                      { type: 'text', text: `${index + 1}.`, color: '#1DB446', flex: 1, weight: 'bold' },
+                      { type: 'text', text: item, wrap: true, color: '#444444', flex: 9, size: 'sm' }
+                    ]
+                  })) : []
+                },
+                { type: 'separator', margin: 'md' },
+                { type: 'text', text: data.closing || '加油！', wrap: true, color: '#aaaaaa', size: 'xs', margin: 'md', align: 'center' }
+              ]
+            }
+          }
+        };
+        aiStoredContent = JSON.stringify(data, null, 2);
+
+      } catch (e) {
+        console.error('JSON Parse Error (Fallback to text):', e);
+        flexMessage = { type: 'text', text: aiRawText };
+      }
+
+      const aiMsg: IMessage = { role: 'assistant', content: aiStoredContent, timestamp: new Date() };
       await this.conversationRepo.addMessage(conversation.id, aiMsg);
-      await this.lineClient.replyText(replyToken, aiResponseText);
+      await this.lineClient.replyMessage(replyToken, flexMessage);
 
     } catch (error) {
       console.error('ChatService Error:', error);
+      
       await this.lineClient.replyText(
         replyToken, 
-        '抱歉，大腦有點打結，請稍後再試一次(Error: System Processing Failed)'
+        '抱歉，目前大腦有點打結，請稍後再試一次！(Error: System Processing Failed)'
       );
     }
   }

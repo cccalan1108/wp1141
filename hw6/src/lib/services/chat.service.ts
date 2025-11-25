@@ -1,0 +1,142 @@
+import { WebhookEvent, MessageEvent } from '@line/bot-sdk';
+import { LineClient } from '@/lib/clients/line.client';
+import { GeminiClient } from '@/lib/clients/gemini.client';
+import { ConversationRepository } from '@/lib/repositories/conversation.repository';
+import { IMessage } from '@/lib/db/conversation.model';
+
+const SYSTEM_PROMPT = `
+你是一位貼心且富有生活智慧的 AI 助理 "生活小幫手"。
+
+請根據使用者的問題，提供實用建議。
+重要：你必須嚴格遵守以下 JSON 格式輸出，不要包含任何 Markdown 標記或額外文字。
+
+請回傳一個 JSON 物件，格式如下：
+{
+  "title": "這裡填寫一個溫暖的短標題 (10字內)",
+  "summary": "這裡填寫 1~2 句同理心的開場白",
+  "advice": [
+    "建議事項 1 (具體步驟)",
+    "建議事項 2 (具體步驟)",
+    "建議事項 3 (具體步驟)"
+  ],
+  "closing": "一句溫暖的結尾"
+}
+
+範例輸出：
+{
+  "title": "別擔心，我在這裡",
+  "summary": "聽起來你今天過得很辛苦，辛苦了！",
+  "advice": [
+    "暫時離開座位 5 分鐘",
+    "聽一首喜歡的慢歌",
+    "今晚早點休息，工作明天再說"
+  ],
+  "closing": "你已經做得很好了，加油！"
+}
+
+請確保 JSON 格式正確，可以被程式解析。
+`;
+
+export class ChatService {
+  private lineClient: LineClient;
+  private geminiClient: GeminiClient;
+  private conversationRepo: ConversationRepository;
+
+  constructor() {
+    this.lineClient = new LineClient();
+    this.geminiClient = new GeminiClient();
+    this.conversationRepo = new ConversationRepository();
+  }
+
+
+  public async handleEvent(event: WebhookEvent): Promise<void> {
+    console.log(`HandleEvent: type=${event.type}`);
+    
+    if (event.type !== 'message') {
+      console.log(`Skipping event: type=${event.type}`);
+      return;
+    }
+    
+    if (event.message.type !== 'text') {
+      console.log(`Skipping event: messageType=${event.message.type}`);
+      return;
+    }
+
+    const { userId } = event.source;
+    const { text } = event.message;
+    const { replyToken } = event;
+
+    console.log(`Processing message from user: ${userId}, text: ${text?.substring(0, 50)}...`);
+
+    if (!userId) {
+      console.error('No userId in event source');
+      return;
+    }
+
+    try {
+      const conversation = await this.conversationRepo.findOrCreateActiveConversation(userId);
+      const userMsg: IMessage = { role: 'user', content: text, timestamp: new Date() };
+      await this.conversationRepo.addMessage(conversation.id, userMsg);
+      const history = conversation.messages.concat(userMsg);
+      let aiRawText = await this.geminiClient.generateResponse(history, SYSTEM_PROMPT);
+      aiRawText = aiRawText.replace(/```json/g, '').replace(/```/g, '').trim();
+
+      let flexMessage: any;
+      let aiStoredContent = aiRawText; 
+
+      try {
+        const data = JSON.parse(aiRawText);
+        flexMessage = {
+          type: 'flex',
+          altText: data.summary || '生活小幫手Reply', 
+          contents: {
+            type: 'bubble',
+            body: {
+              type: 'box',
+              layout: 'vertical',
+              contents: [
+                { type: 'text', text: data.title || '生活小幫手', weight: 'bold', size: 'xl', color: '#1DB446' },
+                // 摘要
+                { type: 'text', text: data.summary || '', wrap: true, color: '#666666', size: 'sm', margin: 'md' },
+                { type: 'separator', margin: 'md' },
+                { 
+                  type: 'box', 
+                  layout: 'vertical', 
+                  margin: 'md', 
+                  spacing: 'sm',
+                  contents: Array.isArray(data.advice) ? data.advice.map((item: string, index: number) => ({
+                    type: 'box',
+                    layout: 'baseline',
+                    contents: [
+                      { type: 'text', text: `${index + 1}.`, color: '#1DB446', flex: 1, weight: 'bold' },
+                      { type: 'text', text: item, wrap: true, color: '#444444', flex: 9, size: 'sm' }
+                    ]
+                  })) : []
+                },
+                { type: 'separator', margin: 'md' },
+                { type: 'text', text: data.closing || '加油！', wrap: true, color: '#aaaaaa', size: 'xs', margin: 'md', align: 'center' }
+              ]
+            }
+          }
+        };
+        aiStoredContent = JSON.stringify(data, null, 2);
+
+      } catch (e) {
+        console.error('JSON Parse Error (Fallback to text):', e);
+        flexMessage = { type: 'text', text: aiRawText };
+      }
+
+      const aiMsg: IMessage = { role: 'assistant', content: aiStoredContent, timestamp: new Date() };
+      await this.conversationRepo.addMessage(conversation.id, aiMsg);
+      await this.lineClient.replyMessage(replyToken, flexMessage);
+
+    } catch (error) {
+      console.error('ChatService Error:', error);
+      
+      await this.lineClient.replyText(
+        replyToken, 
+        '抱歉，目前大腦有點打結，請稍後再試一次！(Error: System Processing Failed)'
+      );
+    }
+  }
+}

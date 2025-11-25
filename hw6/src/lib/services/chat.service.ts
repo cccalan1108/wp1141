@@ -97,87 +97,93 @@ export class ChatService {
       let aiRawText = await this.geminiClient.generateResponse(history, SYSTEM_PROMPT);
       aiRawText = aiRawText.replace(/```json/g, '').replace(/```/g, '').trim();
 
-      let messageToSend: any;
+      let messagesToSend: any[] = [];
       let aiStoredContent = aiRawText; 
 
       try {
         const data = JSON.parse(aiRawText);
         
-        // 1. 優先檢查是否有 Button Template 需求
-        if (data.buttonTemplate && data.buttonTemplate.text && Array.isArray(data.buttonTemplate.actions) && data.buttonTemplate.actions.length > 0) {
-          messageToSend = {
-            type: 'template',
-            altText: data.buttonTemplate.text,
-            template: {
-              type: 'buttons',
-              text: data.buttonTemplate.text.substring(0, 160), // LINE 限制 160 字
-              actions: data.buttonTemplate.actions.slice(0, 4).map((action: string) => ({ // LINE 限制最多 4 個按鈕
-                type: 'message',
-                label: action.substring(0, 20),
-                text: action
-              }))
+        // 1. 建立主要的 Flex Message (建議內容)
+        const flexMessage = {
+          type: 'flex',
+          altText: data.summary || '鏈鋸人回覆', 
+          contents: {
+            type: 'bubble',
+            body: {
+              type: 'box',
+              layout: 'vertical',
+              contents: [
+                { type: 'text', text: data.title || '鏈鋸人', weight: 'bold', size: 'xl', color: '#FF6600' },
+                { type: 'text', text: data.summary || '', wrap: true, color: '#333333', size: 'sm', margin: 'md' },
+                { type: 'separator', margin: 'md' },
+                { 
+                  type: 'box', 
+                  layout: 'vertical', 
+                  margin: 'md', 
+                  spacing: 'sm',
+                  contents: Array.isArray(data.advice) ? data.advice.map((item: string, index: number) => ({
+                    type: 'box',
+                    layout: 'baseline',
+                    contents: [
+                      { type: 'text', text: `${index + 1}.`, color: '#FF6600', flex: 1, weight: 'bold' },
+                      { type: 'text', text: item, wrap: true, color: '#444444', flex: 9, size: 'sm' }
+                    ]
+                  })) : []
+                },
+                { type: 'separator', margin: 'md' },
+                { type: 'text', text: data.closing || '汪！', wrap: true, color: '#aaaaaa', size: 'xs', margin: 'md', align: 'center' }
+              ]
             }
-          };
+          }
+        };
+        messagesToSend.push(flexMessage);
+
+        // 2. 強制生成 Button Template (作為第二則訊息)
+        let buttonActions = [];
+        let buttonText = "接下來想幹嘛？";
+
+        if (data.buttonTemplate && Array.isArray(data.buttonTemplate.actions) && data.buttonTemplate.actions.length > 0) {
+            // 使用 Gemini 提供的按鈕
+            buttonText = data.buttonTemplate.text || buttonText;
+            buttonActions = data.buttonTemplate.actions;
+        } else if (data.quickReplies && Array.isArray(data.quickReplies) && data.quickReplies.length > 0) {
+            // 降級使用 Quick Replies 作為按鈕
+            buttonActions = data.quickReplies;
         } else {
-          // 2. 否則使用 Flex Message 呈現建議
-          messageToSend = {
-            type: 'flex',
-            altText: data.summary || '鏈鋸人回覆', 
-            contents: {
-              type: 'bubble',
-              body: {
-                type: 'box',
-                layout: 'vertical',
-                contents: [
-                  { type: 'text', text: data.title || '鏈鋸人', weight: 'bold', size: 'xl', color: '#FF6600' },
-                  { type: 'text', text: data.summary || '', wrap: true, color: '#333333', size: 'sm', margin: 'md' },
-                  { type: 'separator', margin: 'md' },
-                  { 
-                    type: 'box', 
-                    layout: 'vertical', 
-                    margin: 'md', 
-                    spacing: 'sm',
-                    contents: Array.isArray(data.advice) ? data.advice.map((item: string, index: number) => ({
-                      type: 'box',
-                      layout: 'baseline',
-                      contents: [
-                        { type: 'text', text: `${index + 1}.`, color: '#FF6600', flex: 1, weight: 'bold' },
-                        { type: 'text', text: item, wrap: true, color: '#444444', flex: 9, size: 'sm' }
-                      ]
-                    })) : []
-                  },
-                  { type: 'separator', margin: 'md' },
-                  { type: 'text', text: data.closing || '汪！', wrap: true, color: '#aaaaaa', size: 'xs', margin: 'md', align: 'center' }
-                ]
-              }
-            }
-          };
+            // 保底預設按鈕
+            buttonActions = ["再問一題", "我有其他問題", "謝謝鏈鋸人"];
         }
 
-        // 3. 處理 Quick Reply (附加在任何訊息類型上)
-        if (data.quickReplies && Array.isArray(data.quickReplies) && data.quickReplies.length > 0) {
-          messageToSend.quickReply = {
-            items: data.quickReplies.slice(0, 13).map((reply: string) => ({ // LINE 限制最多 13 個 Quick Reply
-              type: 'action',
-              action: {
-                type: 'message',
-                label: reply.substring(0, 20),
-                text: reply
-              }
-            }))
-          };
-        }
+        // 確保按鈕數量和長度符合 LINE 限制 (最多 4 個，標籤最多 20 字)
+        const validActions = buttonActions.slice(0, 4).map((action: string) => ({
+            type: 'message',
+            label: action.substring(0, 20),
+            text: action
+        }));
+
+        const templateMessage = {
+            type: 'template',
+            altText: buttonText,
+            template: {
+                type: 'buttons',
+                text: buttonText.substring(0, 160),
+                actions: validActions
+            }
+        };
+        messagesToSend.push(templateMessage);
 
         aiStoredContent = JSON.stringify(data, null, 2);
 
       } catch (e) {
         console.error('JSON Parse Error (Fallback to text):', e);
-        messageToSend = { type: 'text', text: aiRawText };
+        messagesToSend.push({ type: 'text', text: aiRawText });
       }
 
       const aiMsg: IMessage = { role: 'assistant', content: aiStoredContent, timestamp: new Date() };
       await this.conversationRepo.addMessage(conversation.id, aiMsg);
-      await this.lineClient.replyMessage(replyToken, messageToSend);
+      
+      // 使用 replyMessage 發送訊息陣列 (支援多則訊息)
+      await this.lineClient.replyMessage(replyToken, messagesToSend);
 
     } catch (error: any) {
       console.error('ChatService Error:', error);

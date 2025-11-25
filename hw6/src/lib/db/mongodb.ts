@@ -1,11 +1,19 @@
 import mongoose from 'mongoose';
+
 if (!process.env.MONGODB_URI) {
   throw new Error(
-    'Please define the MONGODB_URI environment'
+    'Please define the MONGODB_URI environment variable'
   );
 }
 
-const MONGODB_URI = process.env.MONGODB_URI;
+const MONGODB_URI = process.env.MONGODB_URI.trim();
+
+// 驗證 MongoDB URI 格式
+if (!MONGODB_URI.startsWith('mongodb://') && !MONGODB_URI.startsWith('mongodb+srv://')) {
+  throw new Error(
+    `Invalid MONGODB_URI format. Expected connection string to start with "mongodb://" or "mongodb+srv://". Got: ${MONGODB_URI.substring(0, 20)}...`
+  );
+}
 
 declare global {
   var mongoose: { 

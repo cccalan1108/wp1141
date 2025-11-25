@@ -34,14 +34,14 @@ https://wp1141-eight-brown.vercel.app
 
 # 1.安裝相依套件
 
-'''
+```
 npm install
-'''
+```
 
 # 2.設定環境變數
 在專案根目錄建立.env.local並填入需要變數
 
-'''
+```
 LINE_CHANNEL_ACCESS_TOKEN=""
 LINE_CHANNEL_SECRET=""
 
@@ -50,13 +50,13 @@ MONGODB_URI="”
 GEMINI_API_KEY=""
 LLM_MODEL_NAME="gemini-2.5-flash" 
 
-'''
+```
 
 # 3.本地開發 
 啟動開發伺服器：
-'''
+```
 npm run dev
-'''
+```
 
 # 部署
 本專案設定為部署至Vercel，將程式碼送到GitHub。在Vercel匯入專案，填入上述所有的環境變數後取得Vercel網址，至LINE Developers Console設定Webhook URL
